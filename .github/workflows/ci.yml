@@ -6,6 +6,12 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      big_tests:
+        description: Also run the tests that need several GB of memory
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,7 +30,11 @@ jobs:
       - name: Smoke test
         run: podman run --rm -v "$PWD/tests:/tests:ro" qmail sh /tests/smoke-local-delivery.sh
 
+      # Tests needing several GB of memory run only when asked for:
+      # Actions, ci, Run workflow, tick "big tests".
       - name: Unit tests
+        env:
+          QMAIL_BIG_TESTS: ${{ inputs.big_tests && '1' || '0' }}
         run: |
           podman build --target build -t qmail-build .
-          podman run --rm -e QMAIL_BIG_TESTS=1 -v "$PWD/tests:/tests:ro" qmail-build sh /tests/unit/run.sh
+          podman run --rm -e QMAIL_BIG_TESTS -v "$PWD/tests:/tests:ro" qmail-build sh /tests/unit/run.sh

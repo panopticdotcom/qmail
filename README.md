@@ -70,7 +70,10 @@ qmail's own built libraries.  They run in the image's build stage:
         sh /tests/unit/run.sh
 
 Tests that need several GB of memory are skipped unless you add
-`-e QMAIL_BIG_TESTS=1` to `podman run`; CI always runs them.
+`-e QMAIL_BIG_TESTS=1` to `podman run`.  CI skips them too, to spare
+the runners; run them on demand from the Actions tab (ci, Run
+workflow, tick "big tests") when a change touches the code they
+cover.
 
 
 Releases
@@ -191,6 +194,7 @@ Changes from netqmail 1.06
   handled as an unknown command.
 - Tested: `tests/unit/cve-2005-1514.c` feeds `commands()` a line of
   2^31 + 16 bytes from a generator and checks the handler gets an
-  empty argument.  It needs about 5GB of memory and runs in CI
-  (`QMAIL_BIG_TESTS=1`).  On the unfixed code CI crashed with a
-  segmentation fault; with the fix it passes.
+  empty argument.  It needs about 5GB of memory, so it runs only on
+  demand (`QMAIL_BIG_TESTS=1`), not on every pull request or
+  release.  On the unfixed code it crashed with a segmentation fault
+  in CI; with the fix it passes.

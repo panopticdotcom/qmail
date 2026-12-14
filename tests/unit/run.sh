@@ -4,8 +4,8 @@
 # any other exit status, including a crash, is a failure.  A test can
 # name extra objects to link in a line of its own:  /* link: x.o y.a */
 #
-# Tests that need several GB of memory run only when QMAIL_BIG_TESTS=1
-# (CI sets it); otherwise they skip.
+# Tests that need several GB of memory run only when QMAIL_BIG_TESTS=1;
+# otherwise they skip.  CI sets it only when run on demand.
 #
 # Run in the image's build stage, which has the compiled sources:
 #
