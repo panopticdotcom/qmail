@@ -20,7 +20,7 @@ Layout
   qmail's and netqmail's own.
 - `Dockerfile`, `container/`: the container build.
 - `tests/`: tests run against a built image.
-- `.github/`: continuous integration and releases.
+- `.github/`: continuous integration and releases (see Releases).
 
 
 Base
@@ -62,6 +62,31 @@ To test a built image:
         sh /tests/smoke-local-delivery.sh
 
 
+Releases
+--------
+
+Releases are numbered 2.x.y, to keep them apart from netqmail 1.06
+and from notqmail's 1.07-1.09:
+
+- 2.0.y: fixes only; no change in behavior or configuration.
+- 2.x.0: a new feature or a change in behavior.
+- 3.0.0: only if compatibility with netqmail's configuration breaks.
+
+Each release is a git tag (for example `2.0.0`) and an image:
+
+    podman pull ghcr.io/panopticdotcom/qmail:2.0.0
+
+The tag X.Y.Z never moves; X.Y points at the newest X.Y.z.  There is
+no `latest` tag.  Images are built and published by
+`.github/workflows/release.yml`, which refuses a tag that doesn't
+match `src/VERSION`, and each image carries a signed
+build-provenance attestation.  To check that an image was built by
+that workflow from this repository:
+
+    gh attestation verify oci://ghcr.io/panopticdotcom/qmail:2.0.0 \
+        -R panopticdotcom/qmail
+
+
 Changes from netqmail 1.06
 --------------------------
 
@@ -84,3 +109,19 @@ Changes from netqmail 1.06
 - Tested: the image builds; `instcheck` passes in the final image;
   `tests/smoke-local-delivery.sh` delivers a message to a local
   Maildir, owned by the recipient.
+
+### CI and release workflows (.github/workflows)
+
+- What: `ci.yml` builds the image and runs the smoke test on every
+  pull request and push to main.  `release.yml` runs when a release
+  tag is pushed: it checks the tag against `src/VERSION`, builds and
+  tests the image, pushes it to ghcr.io/panopticdotcom/qmail as X.Y.Z
+  and X.Y, and adds a build-provenance attestation.  Actions are
+  pinned to commit SHAs; only the release job can write packages.
+- Why: so others can use a published image and check where it came
+  from, and so every change is built and tested before it is merged.
+- Source: written here.
+- Behavior: none; no changes to `src/`.
+- Tested: actionlint (with shellcheck) passes; `ci.yml` runs on the
+  pull request that adds it.  `release.yml` is first exercised by
+  the 2.0.0 release.
