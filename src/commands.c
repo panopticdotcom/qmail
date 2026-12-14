@@ -10,7 +10,8 @@ int commands(ss,c)
 substdio *ss;
 struct commands *c;
 {
-  int i;
+  unsigned int i; /* a position in cmd: may exceed 2^31 (CVE-2005-1514) */
+  int r;
   char *arg;
 
   for (;;) {
@@ -18,8 +19,8 @@ struct commands *c;
 
     for (;;) {
       if (!stralloc_readyplus(&cmd,1)) return -1;
-      i = substdio_get(ss,cmd.s + cmd.len,1);
-      if (i != 1) return i;
+      r = substdio_get(ss,cmd.s + cmd.len,1);
+      if (r != 1) return r;
       if (cmd.s[cmd.len] == '\n') break;
       ++cmd.len;
     }
