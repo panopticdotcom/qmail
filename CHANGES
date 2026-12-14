@@ -2,6 +2,9 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261214 security: substdio_put(), substdio_bput() and
+         substdio_putflush() take unsigned lengths, so writes over
+         2GB can't overflow the output buffer (CVE-2005-1515)
 20261214 security: commands() keeps command-line positions unsigned, so
          a line over 2GB can't make qmail-smtpd write before its
          buffer (CVE-2005-1514)
