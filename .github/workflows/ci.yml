@@ -27,4 +27,4 @@ jobs:
       - name: Unit tests
         run: |
           podman build --target build -t qmail-build .
-          podman run --rm -v "$PWD/tests:/tests:ro" qmail-build sh /tests/unit/run.sh
+          podman run --rm -e QMAIL_BIG_TESTS=1 -v "$PWD/tests:/tests:ro" qmail-build sh /tests/unit/run.sh
