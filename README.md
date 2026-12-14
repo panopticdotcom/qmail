@@ -69,6 +69,12 @@ qmail's own built libraries.  They run in the image's build stage:
     podman run --rm -v "$PWD/tests:/tests:ro,Z" qmail-build \
         sh /tests/unit/run.sh
 
+Tests that need several GB of memory are skipped unless you add
+`-e QMAIL_BIG_TESTS=1` to `podman run`.  CI skips them too, to spare
+the runners; run them on demand from the Actions tab (ci, Run
+workflow, tick "big tests") when a change touches the code they
+cover.
+
 
 Releases
 --------
@@ -167,3 +173,28 @@ Changes from netqmail 1.06
   Before the fix it reports a wrong answer and then crashes in
   `alloc_re()`; after it, all cases pass.  The compiler reports no new
   warnings, and the smoke test passes.
+
+### CVE-2005-1514: signed integer overflow in commands()
+
+- What: `commands()` (`src/commands.c`), which reads SMTP command
+  lines for qmail-smtpd, keeps positions in the command line in an
+  unsigned int instead of an int.  The return value of
+  `substdio_get()`, which can be -1, gets its own int.
+- Why: `commands()` finds the first space in the line with
+  `str_chr()` and stored the result in an int.  For a line longer
+  than 2GB with no space, the position became negative, and
+  qmail-smtpd wrote a NUL byte about 2GB before its buffer.  Reported
+  by Georgi Guninski in 2005 and confirmed by Qualys in 2020.
+  qmail-smtpd is normally run under a memory limit far below 2GB,
+  which prevents this in practice, but the code should not depend on
+  that.
+- Source: the fix Qualys suggested; notqmail made the same change
+  (commit 628b866).
+- Behavior: none.  A line of that size is still read in full and
+  handled as an unknown command.
+- Tested: `tests/unit/cve-2005-1514.c` feeds `commands()` a line of
+  2^31 + 16 bytes from a generator and checks the handler gets an
+  empty argument.  It needs about 5GB of memory, so it runs only on
+  demand (`QMAIL_BIG_TESTS=1`), not on every pull request or
+  release.  On the unfixed code it crashed with a segmentation fault
+  in CI; with the fix it passes.
