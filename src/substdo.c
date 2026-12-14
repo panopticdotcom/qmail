@@ -7,12 +7,12 @@ static int allwrite(op,fd,buf,len)
 register int (*op)();
 register int fd;
 register char *buf;
-register int len;
+register unsigned int len; /* may exceed 2^31 (CVE-2005-1515) */
 {
   register int w;
 
   while (len) {
-    w = op(fd,buf,len);
+    w = op(fd,buf,len > 0x40000000 ? 0x40000000 : len); /* op takes an int */
     if (w == -1) {
       if (errno == error_intr) continue;
       return -1; /* note that some data may have been written */
@@ -38,9 +38,9 @@ register substdio *s;
 int substdio_bput(s,buf,len)
 register substdio *s;
 register char *buf;
-register int len;
+register unsigned int len; /* may exceed 2^31 (CVE-2005-1515) */
 {
-  register int n;
+  register unsigned int n;
  
   while (len > (n = s->n - s->p)) {
     byte_copy(s->x + s->p,n,buf); s->p += n; buf += n; len -= n;
@@ -55,9 +55,9 @@ register int len;
 int substdio_put(s,buf,len)
 register substdio *s;
 register char *buf;
-register int len;
+register unsigned int len; /* may exceed 2^31 (CVE-2005-1515) */
 {
-  register int n;
+  register unsigned int n;
  
   n = s->n;
   if (len > n - s->p) {
@@ -80,7 +80,7 @@ register int len;
 int substdio_putflush(s,buf,len)
 register substdio *s;
 register char *buf;
-register int len;
+register unsigned int len; /* may exceed 2^31 (CVE-2005-1515) */
 {
   if (substdio_flush(s) == -1) return -1;
   return allwrite(s->op,s->fd,buf,len);

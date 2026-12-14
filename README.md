@@ -198,3 +198,32 @@ Changes from netqmail 1.06
   demand (`QMAIL_BIG_TESTS=1`), not on every pull request or
   release.  On the unfixed code it crashed with a segmentation fault
   in CI; with the fix it passes.
+
+### CVE-2005-1515: signedness errors in substdio's output functions
+
+- What: `substdio_put()`, `substdio_bput()` and `substdio_putflush()`
+  (`src/substdo.c`) take the length as an unsigned int instead of an
+  int, and so does the internal `allwrite()`.  `allwrite()` passes at
+  most 1GB to the output function per call, since that function
+  (usually `write()`) takes an int.
+- Why: a length over 2GB became negative.  `substdio_put()` and
+  `substdio_bput()` then skipped their "does it fit in the buffer?"
+  checks and copied the data into the small output buffer, a heap
+  overflow; `substdio_putflush()` passed the negative length on to
+  `write()`.  Reported by Georgi Guninski in 2005 and confirmed by
+  Qualys in 2020; `substdio_put()` is the case named in the CVE,
+  and the other two have the same flaw.
+- Source: written here, following notqmail's fix for
+  `substdio_put()` (commit e794b49), extended to `substdio_bput()`
+  and `substdio_putflush()`.  `qmail_put()` keeps its int parameter:
+  it passes the value straight to `substdio_put()`, so the bits arrive
+  unchanged.
+- Behavior: none for lengths under 2GB.  Larger writes now work
+  instead of corrupting memory.
+- Tested: `tests/unit/cve-2005-1515.c` writes 2.25GB from a read-only
+  mapping of zero pages (almost no real memory) through each function
+  and checks every byte arrives in sanely sized chunks.  On the
+  unfixed code in CI, `substdio_put` and `substdio_bput` crashed and
+  `substdio_putflush` passed a negative length; with the fix all
+  three pass.  Compiler warnings are unchanged and the smoke test
+  passes.
