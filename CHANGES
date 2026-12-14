@@ -2,6 +2,9 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261214 security: stralloc_ready(), stralloc_readyplus(), the other
+         GEN_ALLOC arrays and alloc() refuse sizes that would overflow
+         an unsigned int (CVE-2005-1513); tests/unit added
 20261214 build: CI builds and tests every pull request; release tags
          publish images to ghcr.io with build-provenance attestations
 20261214 build: Dockerfile builds with a pinned compiler (AlmaLinux 9.9,

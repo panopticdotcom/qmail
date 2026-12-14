@@ -19,7 +19,8 @@ Layout
   code changes listed below.  `src/README` and `src/CHANGES` are
   qmail's and netqmail's own.
 - `Dockerfile`, `container/`: the container build.
-- `tests/`: tests run against a built image.
+- `tests/`: a smoke test run against a built image, and unit tests
+  (`tests/unit/`) run in its build stage.
 - `.github/`: continuous integration and releases (see Releases).
 
 
@@ -60,6 +61,13 @@ To test a built image:
 
     podman run --rm -v "$PWD/tests:/tests:ro,Z" qmail \
         sh /tests/smoke-local-delivery.sh
+
+The unit tests in `tests/unit/` are C programs compiled against
+qmail's own built libraries.  They run in the image's build stage:
+
+    podman build --target build -t qmail-build .
+    podman run --rm -v "$PWD/tests:/tests:ro,Z" qmail-build \
+        sh /tests/unit/run.sh
 
 
 Releases
@@ -125,3 +133,37 @@ Changes from netqmail 1.06
 - Tested: actionlint (with shellcheck) passes; `ci.yml` runs on the
   pull request that adds it.  `release.yml` is first exercised by
   the 2.0.0 release.
+
+### CVE-2005-1513: integer overflows in stralloc_readyplus() and alloc()
+
+- What: the `GEN_ALLOC_ready` and `GEN_ALLOC_readyplus` macros
+  (`src/gen_allocdefs.h`), which generate `stralloc_ready()`,
+  `stralloc_readyplus()` and qmail's other growable arrays, now refuse
+  any request whose size arithmetic would overflow an unsigned int:
+  `len + n`, the grown size `base + n + n/8`, and that size times the
+  element size.  `alloc()` (`src/alloc.c`) refuses sizes whose
+  rounding up to 16 bytes would overflow.  A refused request fails
+  as out of memory, exactly like a failed `malloc()`.
+- Why: Georgi Guninski reported these overflows in 2005; Qualys showed
+  in May 2020 that they are remotely exploitable on 64-bit systems.
+  A message with a header line of nearly 4GB makes qmail-local's
+  `stralloc_readyplus()` wrap the buffer size around; `alloc_re()`
+  then copies the old, larger buffer into a smaller new one, and the
+  resulting heap overflow lets an attacker run commands as the
+  recipient.  qmail-local is not memory-limited in common setups.
+  Advisory: https://www.qualys.com/2020/05/19/cve-2005-1513/remote-code-execution-qmail.txt
+- Source: written here, following the Qualys advisory's analysis of
+  the four overflow points.  Qualys's own patch instead caps every
+  allocation in `alloc()` at about 256MB; notqmail's fix (commits
+  8038bf6 and 2fe3ac7) adds compiler overflow builtins and a
+  compatibility layer.  This fix checks the arithmetic where it
+  happens and needs no new headers or compiler features.
+- Behavior: none for real mail.  A single buffer can still grow to
+  about 3.5GB; only requests that would overflow fail, as out of
+  memory.  Ordinary qmail practice of running each service under a
+  memory limit (DJB recommends `softlimit`) is still a good idea.
+- Tested: `tests/unit/cve-2005-1513.c` sets up strallocs with sizes
+  near 4GB (without allocating them) and checks each overflow point.
+  Before the fix it reports a wrong answer and then crashes in
+  `alloc_re()`; after it, all cases pass.  The compiler reports no new
+  warnings, and the smoke test passes.
