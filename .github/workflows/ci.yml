@@ -1,0 +1,25 @@
+# Build the image and run the smoke test on every pull request and on
+# every push to main.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: podman build -t qmail .
+
+      - name: Smoke test
+        run: podman run --rm -v "$PWD/tests:/tests:ro" qmail sh /tests/smoke-local-delivery.sh

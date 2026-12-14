@@ -2,6 +2,8 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261214 build: CI builds and tests every pull request; release tags
+         publish images to ghcr.io with build-provenance attestations
 20261214 build: Dockerfile builds with a pinned compiler (AlmaLinux 9.9,
          GCC 11) and installs into /var/qmail; qmail's users get fixed
          IDs (container/qmail-ids.sh)
