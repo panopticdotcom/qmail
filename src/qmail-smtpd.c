@@ -454,15 +454,14 @@ int authenticate(void)
   if (!stralloc_0(&pass)) die_nomem();
   if (!stralloc_0(&resp)) die_nomem();
 
-  if (fd_copy(2,1) == -1) return err_pipe();
-  close(3);
   if (pipe(pi) == -1) return err_pipe();
-  if (pi[0] != 3) return err_pipe();
   switch(child = fork()) {
     case -1:
+      close(pi[0]); close(pi[1]);
       return err_fork();
     case 0:
       close(pi[1]);
+      if (fd_move(3,pi[0]) == -1) _exit(1); /* checkprogram reads fd 3 */
       sig_pipedefault();
       execvp(*childargs, childargs);
       _exit(1);

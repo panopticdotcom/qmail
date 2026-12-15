@@ -452,6 +452,29 @@ Changes from netqmail 1.06
   `AUTH LOGIN PLAIN` and that AUTH CRAM-MD5 is refused without a
   challenge.  Those checks fail on the code before this change.
 
+### SMTP AUTH: checkprogram's stderr goes to the log
+
+- What: the checkprogram's standard error goes to qmail-smtpd's own
+  standard error (normally the log), not to the SMTP client.
+- Why: before running the checkprogram, the patch copied qmail-smtpd's
+  network output onto its standard error, for the rest of the session.
+  It did that only so the pipe it opens would land on file descriptor
+  3, even if qmail-smtpd was started with stderr closed.  The side
+  effect: anything the checkprogram (or, later in the session,
+  qmail-queue) wrote to stderr was sent to the client in the middle of
+  the SMTP conversation.  checkldappassword, for one, reports problems
+  such as an unreachable LDAP server on stderr; those messages
+  belong in the log, and they would also tell a stranger about our
+  setup.  Now the child moves the pipe onto descriptor 3 itself, and
+  qmail-smtpd's descriptors are left alone.
+- Behavior: qmail-smtpd's stderr is netqmail's for the whole session.
+  AUTH still works when qmail-smtpd is started with stderr closed.
+- Tested: `tests/smtp-auth.sh` runs AUTH with a checkprogram that
+  writes to stderr and fails: the client gets 535 and not the
+  message, which appears on qmail-smtpd's stderr instead (both checks
+  fail on the code before this change).  It also checks that AUTH
+  succeeds with qmail-smtpd's stderr closed.
+
 Considered and not included
 ---------------------------
 
