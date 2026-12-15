@@ -30,6 +30,9 @@ jobs:
       - name: Smoke test
         run: podman run --rm -v "$PWD/tests:/tests:ro" qmail sh /tests/smoke-local-delivery.sh
 
+      - name: checkpassword test
+        run: sh tests/checkpassword.sh qmail
+
       # Tests needing several GB of memory run only when asked for:
       # Actions, ci, Run workflow, tick "big tests".
       - name: Unit tests

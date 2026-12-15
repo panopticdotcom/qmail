@@ -24,6 +24,11 @@ COPY src/ .
 # /var/qmail; "check" verifies every installed file's owner and mode.
 RUN make it man && make setup check
 
+# checkpassword 0.90 (djb), for SMTP AUTH against local accounts.
+WORKDIR /checkpassword
+COPY checkpassword/ .
+RUN make it
+
 FROM ${RUN_IMAGE}
 COPY container/qmail-ids.sh /usr/local/sbin/qmail-ids.sh
 RUN sh /usr/local/sbin/qmail-ids.sh && rm /usr/local/sbin/qmail-ids.sh
@@ -31,6 +36,11 @@ COPY --from=build /var/qmail /var/qmail
 # Re-check owners, modes and setuid bits after the copy between stages.
 COPY --from=build /src/instcheck /tmp/instcheck
 RUN /tmp/instcheck && rm /tmp/instcheck
+# checkpassword reads /etc/shadow, so it is setuid root; only group
+# nofiles, which qmail-smtpd runs as, may run it.
+COPY --from=build /checkpassword/checkpassword /var/qmail/bin/checkpassword
+RUN chown root:nofiles /var/qmail/bin/checkpassword && \
+    chmod 4750 /var/qmail/bin/checkpassword
 LABEL org.opencontainers.image.title="panoptic qmail" \
       org.opencontainers.image.description="netqmail 1.06 plus a short list of documented changes" \
       org.opencontainers.image.source="https://github.com/panopticdotcom/qmail" \
