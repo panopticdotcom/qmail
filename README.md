@@ -23,8 +23,8 @@ Layout
 - `patches/`: third-party patches exactly as released, kept for
   reference; the adapted versions are applied in `src/` (see below).
 - `Dockerfile`, `container/`: the container build.
-- `tests/`: a smoke test and a test of checkpassword run against a
-  built image, and unit tests
+- `tests/`: a smoke test and tests of checkpassword and SMTP AUTH run
+  against a built image, and unit tests
   (`tests/unit/`) run in its build stage.
 - `.github/`: continuous integration and releases (see Releases).
 
@@ -67,10 +67,11 @@ To test a built image:
     docker run --rm -v "$PWD/tests:/tests:ro,Z" qmail \
         sh /tests/smoke-local-delivery.sh
 
-and, on the host, to test checkpassword (it adds a throwaway layer
-with a test user):
+and, on the host, to test checkpassword and SMTP AUTH (each adds a
+throwaway layer with a test user):
 
     sh tests/checkpassword.sh qmail
+    sh tests/smtp-auth.sh qmail
 
 The scripts in `tests/` use Docker, or podman if there is no `docker`
 command (`tools/engine`); `CONTAINER_ENGINE=podman` or `=docker`
@@ -360,6 +361,54 @@ Changes from netqmail 1.06
 
   An image built FROM this one can install it with
   `dnf install` and its package's URL.
+
+### SMTP AUTH (qmail-auth-20010105)
+
+- What: qmail-smtpd accepts the ESMTP AUTH command (RFC 4954) with
+  the LOGIN and PLAIN mechanisms, and CRAM-MD5 as the patch was
+  released.  It takes three new arguments:
+
+      qmail-smtpd hostname checkprogram subprogram...
+
+  For AUTH it runs checkprogram with the checkpassword interface
+  (user name, password and a third field on file descriptor 3).  If
+  checkprogram and subprogram succeed, the client may relay for the
+  rest of the session, as if RELAYCLIENT were set, and the user name
+  is recorded as TCPREMOTEINFO in the Received header.  For example,
+  with checkpassword:
+
+      qmail-smtpd mail.example.com /var/qmail/bin/checkpassword /bin/true
+
+- Why: to let our own users send mail through our server from
+  anywhere, with their password, without opening it to relaying.
+- Source: Eric M. Johnston's qmail-auth-20010105, imported unmodified
+  into `patches/qmail-auth-20010105/` in #20 (sha256
+  2870fe605f1ce889c757de7d23544c88e81f4480996ea744981e5f7f9e708597;
+  its SHA-1 matches the Internet Archive's captures of
+  http://www.qmail.org/qmail-auth-20010105.tar.gz from 2005 to 2012).
+  Public domain (README.auth).  `auth.patch` is applied to `src/`
+  with only two context lines changed for netqmail 1.06 (`err_vrfy`
+  and `smtp_rset` take an argument there); `base64.c` and `base64.h`
+  are copied unchanged.  This is the same code panoptic.com has run
+  since 2016.
+- Behavior: AUTH is refused ("503 auth not available") unless the
+  new arguments are given, so an existing qmail-smtpd setup keeps
+  working as before.  As released, the patch advertises AUTH in the
+  EHLO reply even then; that and other problems found reviewing it
+  are fixed in the changes below.  qmail has no TLS, so passwords
+  cross the network as plain text unless something in front of
+  qmail-smtpd (a TLS proxy, or a port only reachable over a VPN)
+  protects them.
+- Tested: `tests/smtp-auth.sh` adds the checkpassword test user to
+  the image and runs whole SMTP sessions through qmail-smtpd as
+  qmaild, group nofiles: EHLO offers AUTH; relaying is refused before
+  AUTH and allowed after AUTH PLAIN (with the response on the same
+  line or the next) and AUTH LOGIN with the right password; a wrong
+  password and an unknown user are refused and relaying stays
+  refused; a second AUTH, AUTH inside a mail transaction, an unknown
+  mechanism, a cancelled exchange and malformed base64 are refused;
+  without the new arguments AUTH is not available.  The smoke, unit
+  and checkpassword tests pass.
 
 Considered and not included
 ---------------------------
