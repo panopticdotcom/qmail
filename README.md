@@ -384,10 +384,14 @@ Changes from netqmail 1.06
   - An empty password is refused before contacting the server: a DN
     with an empty password is an "unauthenticated" bind, which many
     servers accept as an anonymous login.
-  - User names are 1 to 64 of `A-Z a-z 0-9 . _ -`, starting with a
-    letter or digit; nothing else is accepted, so a user name can't
-    change which entry is checked.  (A name with `@domain` is
-    refused.)
+  - Any user name SMTP AUTH can carry works: 1 to 256 bytes of valid
+    UTF-8.  It goes into `LDAP_USER_DN` as an RFC 4514 attribute
+    value with every byte that isn't a letter or digit written as
+    `\XX`, so the server reads back exactly the name given and no
+    name can change which entry is checked.  A name only matches if
+    the directory has that exact value: with `uid=%u,...`, a login as
+    `user@example.com` checks the entry whose uid is
+    `user@example.com`, not `user`.
   - `ldap://` always upgrades with StartTLS, and fails if the server
     can't, unless `LDAP_INSECURE_NO_TLS=1`.  Certificates and host
     names are always verified, TLS 1.2 or later.  OpenLDAP's own
@@ -401,16 +405,22 @@ Changes from netqmail 1.06
 - Source: written here; public domain under CC0 1.0.  Compiled with
   `-Wall -Wextra -Werror`.
 - Tested: `tests/checkldappassword.sh` starts Debian's slapd with a
-  test user, a test CA and a server certificate, and makes 35 checks,
+  test user, a test CA and a server certificate, and makes 40 checks,
   mostly as qmaild: the right password over ldaps and over ldap:// with
   StartTLS; a wrong password, an empty one (which the test server
   accepts as anonymous, as the test confirms) and an unknown user;
-  eight malformed user names; ldap:// to a server without TLS, with
+  names that try to change the DN, an empty, an overlong, a non-UTF-8 and
+  an overlong-UTF-8 user name; a user whose name has every DN-special
+  character, a space, an @ and a non-ASCII letter, logging in; ldap:// to a server without TLS, with
   and without `LDAP_INSECURE_NO_TLS=1`; an untrusted certificate, a
   certificate for another host name, and `LDAPTLS_REQCERT=never`;
   an unreachable server; bad settings; a setuid copy; misuse.  Builds
   with the empty-password check or the setuid check removed fail the
   test.
+  `tests/unit/checkldappassword-names.c` checks the UTF-8 validation
+  (including overlong forms, surrogates and cut-off sequences) and the
+  escaping directly; a build without the continuation-byte check fails
+  it.
 
 Considered and not included
 ---------------------------

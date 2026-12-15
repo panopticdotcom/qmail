@@ -24,9 +24,20 @@ check $rc 1 "a wrong password is refused"
 check "$out" "" "the next program doesn't run after a refusal"
 LDAP_URI=$S try tester '' $cl true; check $? 1 "an empty password is refused"
 LDAP_URI=$S try nosuchuser "$good" $cl true; check $? 1 "an unknown user is refused"
-for u in 'tester,ou=People' '*' 'tester)' '' '-tester' 'test er' 'tester@example.test' "$(printf 'x%.0s' $(seq 65))"; do
-  LDAP_URI=$S try "$u" "$good" $cl true; check $? 1 "user name '$u' is refused"
+# Any UTF-8 user name is escaped into the DN, so none can change which
+# entry is checked: these match no entry and are refused.
+for u in 'tester,ou=People' 'tester,ou=People,dc=example,dc=test' '*' 'tester)' '-tester' 'test er' 'tester@example.test'; do
+  LDAP_URI=$S try "$u" "$good" $cl true; check $? 1 "user name '$u' matches nothing and is refused"
 done
+LDAP_URI=$S try '' "$good" $cl true; check $? 1 "an empty user name is refused"
+LDAP_URI=$S try "$(printf 'x%.0s' $(seq 257))" "$good" $cl true; check $? 1 "a 257-byte user name is refused"
+LDAP_URI=$S try "$(printf 'tester\377')" "$good" $cl true; check $? 1 "a user name that isn't UTF-8 is refused"
+LDAP_URI=$S try "$(printf 'te\300\257ster')" "$good" $cl true; check $? 1 "an overlong UTF-8 form is refused"
+# A user whose name has every DN-special character, a space, an @ and
+# a non-ASCII letter logs in: the escaping round-trips.
+special=$(printf '#a, b+c="d"\\e<f>;g=h i@example.test j\303\274rgen')
+LDAP_URI=$S try "$special" "$good" $cl true; check $? 0 "a user name full of special characters logs in"
+LDAP_URI=$S try "$special" wrong $cl true; check $? 1 "... and a wrong password for it is refused"
 
 LDAP_URI=ldap://127.0.0.1 try tester "$good" $cl true; check $? 0 "ldap:// with StartTLS works"
 LDAP_URI=ldap://127.0.0.1:3389 try tester "$good" $cl true; check $? 111 "ldap:// to a server without TLS fails (temporary)"

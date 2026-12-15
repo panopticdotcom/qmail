@@ -14,3 +14,12 @@ uid: tester
 cn: Test User
 sn: User
 userPassword: @PASSWORD@
+
+# A user name with every character that is special in a DN, a space,
+# an @, and a non-ASCII letter: #a, b+c="d"\\e<f>;g=h i@example.test j\xfcrgen
+dn:: dWlkPVwyM2FcMkNcMjBiXDJCY1wzRFwyMmRcMjJcNUNlXDNDZlwzRVwzQmdcM0RoXDIwaVw0MGV4YW1wbGVcMkV0ZXN0XDIwalxDM1xCQ3JnZW4sb3U9UGVvcGxlLGRjPWV4YW1wbGUsZGM9dGVzdA==
+objectClass: inetOrgPerson
+uid:: I2EsIGIrYz0iZCJcZTxmPjtnPWggaUBleGFtcGxlLnRlc3QgasO8cmdlbg==
+cn: Special User
+sn: User
+userPassword: @PASSWORD@

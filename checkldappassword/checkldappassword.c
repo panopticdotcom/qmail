@@ -22,7 +22,8 @@
  *                         ldapi://socket  (required)
  *   LDAP_USER_DN          the user's DN, with %u where the user name
  *                         goes, e.g. uid=%u,ou=People,dc=example,dc=com
- *                         (required)
+ *                         (required).  The user name is escaped as an
+ *                         RFC 4514 attribute value.
  *   LDAP_CA_FILE          CA certificates to trust; default: the
  *                         system's trust store
  *   LDAP_TIMEOUT          seconds to wait for the server; default 10
@@ -47,7 +48,7 @@
 #include <ldap.h>
 
 #define PROTOCOL_MAX 512
-#define USER_MAX 64
+#define USER_MAX 256
 
 static char buf[PROTOCOL_MAX + 1];
 static int buflen;
@@ -69,22 +70,53 @@ static void die(int code, const char *msg, const char *detail)
   _exit(code);
 }
 
-/* User names: 1 to 64 of A-Z a-z 0-9 . _ -, starting with a letter
- * or digit.  None of these is special in a DN, so the name can go
- * into LDAP_USER_DN as it is, and no name can change which entry is
- * checked. */
+/* User names: 1 to 256 bytes of valid UTF-8 (any character, as SMTP
+ * AUTH allows).  The checkpassword interface can't carry a NUL. */
 static int user_ok(const char *u)
 {
-  size_t i, n = strlen(u);
+  static const unsigned long min[4] = { 0, 0x80, 0x800, 0x10000 };
+  const unsigned char *p = (const unsigned char *) u;
+  size_t n = strlen(u);
+  unsigned long c;
+  int len, i;
+
   if (n < 1 || n > USER_MAX) return 0;
-  for (i = 0; i < n; ++i) {
-    char c = u[i];
-    int alnum = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                (c >= '0' && c <= '9');
-    if (!alnum && (i == 0 || (c != '.' && c != '_' && c != '-')))
+  while (*p) {
+    if (*p < 0x80) { ++p; continue; }
+    if (*p >= 0xc2 && *p <= 0xdf) { c = *p & 0x1f; len = 1; }
+    else if (*p >= 0xe0 && *p <= 0xef) { c = *p & 0x0f; len = 2; }
+    else if (*p >= 0xf0 && *p <= 0xf4) { c = *p & 0x07; len = 3; }
+    else return 0;
+    ++p;
+    for (i = 0; i < len; ++i, ++p) {
+      if ((*p & 0xc0) != 0x80) return 0;   /* also stops at the NUL */
+      c = (c << 6) | (*p & 0x3f);
+    }
+    /* overlong forms, UTF-16 surrogates, beyond U+10FFFF */
+    if (c < min[len] || (c >= 0xd800 && c <= 0xdfff) || c > 0x10ffff)
       return 0;
   }
   return 1;
+}
+
+/* Append u to out as an RFC 4514 attribute value, writing every byte
+ * that isn't a letter or digit as \XX.  The server reads it back as
+ * exactly u, and no user name can change the DN's structure. */
+static char *escape_value(char *out, const char *u)
+{
+  static const char hex[] = "0123456789ABCDEF";
+  const unsigned char *p;
+  for (p = (const unsigned char *) u; *p; ++p) {
+    if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
+        (*p >= '0' && *p <= '9'))
+      *out++ = *p;
+    else {
+      *out++ = '\\';
+      *out++ = hex[*p >> 4];
+      *out++ = hex[*p & 15];
+    }
+  }
+  return out;
 }
 
 static void read_fd3(void)
@@ -159,10 +191,11 @@ int main(int argc, char **argv)
   }
   ca = getenv("LDAP_CA_FILE");
 
-  n = strlen(tmpl) - 2 + strlen(user) + 1;
+  n = strlen(tmpl) - 2 + 3 * strlen(user) + 1;
   dn = malloc(n);
   if (!dn) die(111, "out of memory", 0);
-  snprintf(dn, n, "%.*s%s%s", (int) (pct - tmpl), tmpl, user, pct + 2);
+  memcpy(dn, tmpl, pct - tmpl);
+  strcpy(escape_value(dn + (pct - tmpl), user), pct + 2);
 
   /* Ignore ldap.conf, ~/.ldaprc and LDAP* variables. */
   if (setenv("LDAPNOINIT", "1", 1)) die(111, "out of memory", 0);
