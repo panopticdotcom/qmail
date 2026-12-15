@@ -1,0 +1,98 @@
+Upstream sources
+================
+
+Every original archive this repository is built from, committed
+exactly as downloaded.  The import commits listed below extracted
+them unmodified; the changes made since are in git and described in
+the top-level README.md.
+
+SHA256SUMS lists their checksums, and CI checks them on every run:
+
+    cd upstream && sha256sum -c SHA256SUMS
+
+To compare an import with its original, extract the archive and the
+import commit's tree side by side, for example:
+
+    mkdir /tmp/a /tmp/b
+    tar -xzf upstream/qmail-1.03.tar.gz -C /tmp/a
+    git archive aa6b4ec src | tar -x -C /tmp/b
+    diff -r /tmp/a/qmail-1.03 /tmp/b/src
+
+
+qmail-1.03.tar.gz
+-----------------
+
+- What: qmail 1.03, by D. J. Bernstein, released 1998-06-15.
+- Fetched from: https://cr.yp.to/software/qmail-1.03.tar.gz
+- sha256: 21ed6c562cbb55092a66197c35c8222b84115d1acab0854fdb1ad1f301626f88
+  (220668 bytes)
+- Checked against: FreeBSD ports (mail/qmail distinfo), same sha256
+  and size.
+- License: public domain.  "I hereby place the qmail package (in
+  particular, qmail-1.03.tar.gz, with MD5 checksum
+  622f65f982e380dbe86e6574f3abcb7c) into the public domain."
+  https://cr.yp.to/qmail/dist.html and
+  https://cr.yp.to/distributors.html
+- Imported: commit aa6b4ec, unmodified, into src/.
+
+
+netqmail-1.06.tar.gz
+--------------------
+
+- What: netqmail 1.06, released 2007-11-30 by Russ Nelson, Charles
+  Cazabon and others: the complete qmail 1.03 source with the qmail
+  community's agreed bug fixes applied.
+- Fetched from: https://cdn.netbsd.org/pub/pkgsrc/distfiles/netqmail-1.06.tar.gz
+  (its original home on qmail.org is gone).
+- sha256: 8e7d98d15211fc9f9c28109e942e2268f42a6672d68df92a42f2afa90ff00532
+  (260941 bytes)
+- Checked against:
+  - the Internet Archive's capture of the original,
+    http://www.qmail.org/netqmail-1.06.tar.gz, on 2008-11-12: same
+    SHA-1 (base32 T3U2MA7CVU6Y4HJUXEAODG32LUTV6U4L).
+    https://web.archive.org/web/20081112194545/http://www.qmail.org/netqmail-1.06.tar.gz
+  - FreeBSD ports (mail/qmail distinfo), same sha256 and size.
+  - the copy panoptic.com built its mail server from, same sha256.
+- License: qmail's code is public domain (above).  netqmail's
+  distributors claim no copyright on their changes, except James
+  Craig Burley's qmail-isoc patch, which is under an MIT-style
+  license (src/old-patches/qmail-isoc.patch and src/COPYRIGHT).
+- Imported: commit b496dd2, unmodified, into src/, on top of
+  qmail 1.03, so "git diff aa6b4ec b496dd2" shows netqmail's changes.
+
+
+checkpassword-0.90.tar.gz
+-------------------------
+
+- What: checkpassword 0.90, by D. J. Bernstein, released 2000.
+- Fetched from: https://cr.yp.to/checkpwd/checkpassword-0.90.tar.gz
+- sha256: 74300364b6be26be08e34f768532e911789827179e680bc89db3525fe415762f
+  (15631 bytes)
+- Checked against: the NetBSD pkgsrc mirror, and the FreeBSD ports
+  and NetBSD pkgsrc records (security/checkpassword distinfo), same
+  sha256.
+- License: public domain since 2018-07-29.  djb's statement names
+  this exact file by its sha256: https://cr.yp.to/distributors.html
+- Imported: #12 (commit 292275c), unmodified, into checkpassword/.
+
+
+qmail-auth-20010105.tar.gz
+--------------------------
+
+- What: the SMTP AUTH patch for qmail 1.03, by Eric M. Johnston,
+  released 2001-01-05.
+- Fetched from: the Internet Archive's capture of the original,
+  http://www.qmail.org/qmail-auth-20010105.tar.gz, on 2005-11-08
+  (the original is gone):
+  https://web.archive.org/web/20051108043831/http://www.qmail.org/qmail-auth-20010105.tar.gz
+- sha256: 2870fe605f1ce889c757de7d23544c88e81f4480996ea744981e5f7f9e708597
+  (6428 bytes)
+- Checked against: every Internet Archive capture of the original
+  from 2005-11-08 to 2012-01-04, same SHA-1 (base32
+  BAVUQHWK4EFGWLKASF7JP5BDEVAX4DLM).
+- License: public domain.  README.auth: "THIS SOFTWARE IS IN THE
+  PUBLIC DOMAIN, IN THE HOPE THAT IT WILL BE USEFUL, BUT WITHOUT ANY
+  WARRANTY."
+- Imported: #20 (commit fee8753), unmodified, as extracted files in
+  patches/; replaced by this archive in #27.  Applied to src/ in
+  #21, adapted to netqmail 1.06.
