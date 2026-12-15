@@ -68,4 +68,16 @@ out=$(printf 'EHLO client.test\r\nAUTH PLAIN %s\r\nQUIT\r\n' "$(b64 "\0tester\0$
 hasnt "with no subprogram, EHLO doesn't offer AUTH" '^250-AUTH'
 has "with no subprogram, AUTH is not available" '^503 auth not available'
 
+# A checkprogram's error messages go to qmail-smtpd's stderr (the log),
+# not to the client.
+plain=$(b64 "\0tester\0$good")
+out=$(printf 'EHLO client.test\r\nAUTH PLAIN %s\r\nQUIT\r\n' "$plain" | \
+  env - TCPREMOTEIP=192.0.2.1 $Q/bin/qmail-smtpd mail.example.test sh -c 'echo checkprogram-error >&2; exit 1' 2>/tmp/err | tr -d '\r')
+hasnt "the checkprogram's stderr doesn't reach the client" 'checkprogram-error'
+has "a failing checkprogram means 535" '^535 '
+if grep -q checkprogram-error /tmp/err; then echo "  ok: the checkprogram's stderr goes to qmail-smtpd's stderr"; else echo "  WRONG: the checkprogram's stderr goes to qmail-smtpd's stderr"; fail=1; fi
+out=$(printf 'EHLO client.test\r\nAUTH PLAIN %s\r\nQUIT\r\n' "$plain" | \
+  env - TCPREMOTEIP=192.0.2.1 $Q/bin/qmail-smtpd mail.example.test $Q/bin/checkpassword /bin/true 2>&- | tr -d '\r')
+has "AUTH works when qmail-smtpd runs with stderr closed" '^235 '
+
 [ $fail = 0 ] && echo "PASS: smtp-auth" || { echo "FAIL: smtp-auth"; exit 1; }
