@@ -295,3 +295,42 @@ Changes from netqmail 1.06
   with no address, and a well-formed answer still gives both of its
   addresses.  Compiler warnings are unchanged (221) and the smoke
   test passes.
+
+Considered and not included
+---------------------------
+
+Changes that were reviewed and left out, and why, so the decision
+doesn't have to be made again without new information.
+
+### Oversize DNS answers (qmail-103.patch)
+
+- What it does: lets dns.c accept DNS answers larger than 512 bytes,
+  up to 64KB, by retrying the query over TCP into a larger buffer.
+- Source: Christopher K. Davis's qmail-103.patch, distributed at
+  http://www.memoryhole.net/qmail/#oversize-dns; notqmail applied it
+  in 1.08 (commit 132dc86) and later fixed an ambiguous if/else in
+  it.
+- What happens without it: glibc already retries an oversized answer
+  over TCP and reports its full length, but copies only what fits in
+  qmail's 512-byte buffer and never writes past it.  dns.c parses the
+  first 512 bytes, stops partway with a temporary failure, and the
+  message is deferred and retried until control/queuelifetime (7
+  days by default), then bounced.
+- Why it isn't included:
+  - qmail's lookups almost never get answers that large.  Measured
+    on AlmaLinux 9 in December 2026, the MX answers for gmail.com,
+    yahoo.com, outlook.com, aol.com and comcast.net were 69 to 206
+    bytes, including the address records sent with them.  Answers
+    over 512 bytes were TXT records (google.com 1,018 bytes,
+    microsoft.com 4,832), which qmail never asks for.
+  - The one qmail query that often drew large answers was the ANY
+    query in dns_cname(), which this fork replaced with a CNAME query.
+  - It doesn't help against a hostile domain.  A domain's DNS server
+    can defer mail to that domain just as easily with a timeout or a
+    slow MX, and the patch would have dns.c parse up to 64KB of that
+    server's data instead of 512 bytes.
+  - Reviewing it did find a real bug in dns.c, fixed separately (see
+    "DNS records that run past the end of the answer" above).
+- Would change the decision: deliveries deferred with "Sorry, I
+  couldn't find any host by that name. (#4.1.2)" to a domain whose
+  MX or address answers are over 512 bytes.
