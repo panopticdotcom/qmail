@@ -20,9 +20,9 @@ Layout
   qmail's and netqmail's own.
 - `checkpassword/`: D. J. Bernstein's checkpassword 0.90 exactly as
   released, plus the changes listed below; used for SMTP AUTH.
-- `upstream/`: every original archive this repository is built
-  from (qmail, netqmail, checkpassword, the SMTP AUTH patch),
-  committed as downloaded, with a README giving each one's source,
+- `upstream/`: every original archive and patch this repository is
+  built from (qmail, netqmail, checkpassword, the SMTP AUTH and
+  ANY-to-CNAME patches), committed as downloaded, with a README giving each one's source,
   checksum, license and import commit.
 - `tools/`: `engine` (Docker or podman), `export-patches` and
   `check-patches` (see Patches).
@@ -327,8 +327,10 @@ Changes from netqmail 1.06
   for exactly what qmail uses, and caching resolvers can answer it
   from their cache.
 - Source: Jonathan de Boyne Pollard's any-to-cname patch (2003),
-  distributed at http://www.memoryhole.net/qmail/any-to-cname.patch,
-  also applied by notqmail (commit b05ec6c).  The patch notes that
+  distributed at https://www.memoryhole.net/qmail/any-to-cname.patch,
+  also applied by notqmail (commit b05ec6c).  The original file is in
+  `upstream/`, with its checksum, archived copies and license note
+  in `upstream/README`.  The patch notes that
   djb's dnscache has problems answering CNAME queries; resolvers in
   common use don't.
 - Behavior: the same rewrite as before, from a query today's

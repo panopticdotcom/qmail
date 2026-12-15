@@ -1,9 +1,9 @@
 Upstream sources
 ================
 
-Every original archive this repository is built from, committed
-exactly as downloaded.  The import commits listed below extracted
-them unmodified; the changes made since are in git and described in
+Every original archive and patch this repository is built from,
+committed exactly as downloaded.  The commits listed below imported
+or applied them; the changes made since are in git and described in
 the top-level README.md.
 
 SHA256SUMS lists their checksums, and CI checks them on every run:
@@ -96,3 +96,27 @@ qmail-auth-20010105.tar.gz
 - Imported: #20 (commit fee8753), unmodified, as extracted files in
   patches/; replaced by this archive in #27.  Applied to src/ in
   #21, adapted to netqmail 1.06.
+
+
+any-to-cname.patch
+------------------
+
+- What: Jonathan de Boyne Pollard's patch to qmail 1.03's dns.c,
+  2003-03-05: dns_cname() asks for CNAME records instead of ANY.
+- Fetched from: https://www.memoryhole.net/qmail/any-to-cname.patch
+  (Kyle Wheeler's collection of qmail patches, where it is still
+  available).
+- sha256: 09676f6925e29b7b3d9383849c4f52e6a7591fbdf54b9a71e5f0a6612f452c70
+  (403 bytes)
+- Checked against: the Internet Archive's captures of it at
+  memoryhole.net from 2004-02-15, and at the author's own site,
+  http://homepage.ntlworld.com/jonathan.deboynepollard/Softwares/qmail/any-to-cname.patch,
+  in 2012 and 2015: same SHA-1 (base32
+  BEPE34XNUQBV36ZETFXJY76D5T5GLJLQ).
+  https://web.archive.org/web/20120507045429/http://homepage.ntlworld.com/jonathan.deboynepollard/Softwares/qmail/any-to-cname.patch
+- License: none stated for the patch.  The author's qmail page that
+  explains it is "Copyright 2003-2004 Jonathan de Boyne Pollard" and
+  may be copied only unmodified.  The patch itself changes one word
+  on one line of qmail's public-domain code (T_ANY to T_CNAME).
+- Applied: #8 (commit ec80cb3) made the same one-line change in
+  src/dns.c, with a test; the patch file was added here in #30.
