@@ -2,6 +2,7 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261215 version: panoptic qmail 2.1.0
 20261215 build: Docker by default, podman if there is no docker command
          (tools/engine); CI runs with both; releases build and push
          with Docker
