@@ -20,9 +20,12 @@ Layout
   qmail's and netqmail's own.
 - `checkpassword/`: D. J. Bernstein's checkpassword 0.90 exactly as
   released, plus the changes listed below; used for SMTP AUTH.
+- `checkldappassword/`: checkldappassword, written for this project:
+  checks a password by binding to LDAP as the user.
 - `Dockerfile`, `container/`: the container build.
-- `tests/`: a smoke test and a checkpassword test run against a built
-  image, and unit tests (`tests/unit/`) run in its build stage.
+- `tests/`: a smoke test and tests of checkpassword and
+  checkldappassword run against a built image, and unit tests
+  (`tests/unit/`) run in its build stage.
 - `.github/`: continuous integration and releases (see Releases).
 
 
@@ -69,6 +72,11 @@ with a test user):
 
     sh tests/checkpassword.sh qmail
 
+and checkldappassword, against a throwaway OpenLDAP server
+(`tests/ldap/`, Debian's slapd) with a test CA made for the run:
+
+    sh tests/checkldappassword.sh qmail
+
 The unit tests in `tests/unit/` are C programs compiled against
 qmail's own built libraries.  They run in the image's build stage:
 
@@ -106,6 +114,16 @@ that workflow from this repository:
 
     gh attestation verify oci://ghcr.io/panopticdotcom/qmail:2.0.0 \
         -R panopticdotcom/qmail
+
+
+License
+-------
+
+`src/` and `checkpassword/` are D. J. Bernstein's code, which he
+placed in the public domain (qmail in 2007, checkpassword in 2018;
+https://cr.yp.to/distributors.html).  Everything written for this
+project is likewise dedicated to the public domain, under CC0 1.0
+Universal (`LICENSE`).
 
 
 Changes from netqmail 1.06
@@ -331,6 +349,68 @@ Changes from netqmail 1.06
   wrong password, an empty password and an unknown user are refused
   and the next program doesn't run; a user outside group nofiles
   can't run it at all.  The smoke and unit tests pass.
+
+### checkldappassword (checkldappassword/)
+
+- What: a program with djb's checkpassword interface that checks a
+  password by binding to LDAP as the user, installed as
+  `/var/qmail/bin/checkldappassword` (mode 755, not setuid).  For
+  SMTP AUTH against LDAP accounts, alongside checkpassword for local
+  ones.  It reads `user\0password\0timestamp\0` on descriptor 3 and,
+  if LDAP accepts the bind, runs the next program; exit 1 means
+  refused, 2 misuse, 111 a temporary failure.
+- Settings, from the environment (with qmail, typically through
+  `envdir`):
+
+      LDAP_URI              ldaps://host[:port], ldap://host[:port]
+                            or ldapi://socket  (required)
+      LDAP_USER_DN          the user's DN, with %u for the user name,
+                            e.g. uid=%u,ou=People,dc=example,dc=com
+                            (required)
+      LDAP_CA_FILE          CA certificates to trust; default: the
+                            system's trust store
+      LDAP_TIMEOUT          seconds to wait for the server; default 10
+      LDAP_INSECURE_NO_TLS  1 to use ldap:// without StartTLS
+
+- Why: our accounts are in LDAP, and the container has no LDAP name
+  service for checkpassword to use.  Binding as the user lets the
+  LDAP server check the password itself: no privileged LDAP account,
+  no password hashes leave the server, no daemon, no setuid.  The
+  existing checkpassword-compatible LDAP programs were either scripts
+  or, in the C one reviewed (checkpassword-ldap, 2004), accepted empty
+  passwords, put the user name into an LDAP filter unescaped, and
+  kept a privileged account's password in the binary.
+- How it guards the password:
+  - An empty password is refused before contacting the server: a DN
+    with an empty password is an "unauthenticated" bind, which many
+    servers accept as an anonymous login.
+  - User names are 1 to 64 of `A-Z a-z 0-9 . _ -`, starting with a
+    letter or digit; nothing else is accepted, so a user name can't
+    change which entry is checked.  (A name with `@domain` is
+    refused.)
+  - `ldap://` always upgrades with StartTLS, and fails if the server
+    can't, unless `LDAP_INSECURE_NO_TLS=1`.  Certificates and host
+    names are always verified, TLS 1.2 or later.  OpenLDAP's own
+    `ldap.conf` files and `LDAP*` variables are ignored.
+  - It refuses to run setuid or setgid: its settings come from the
+    environment, and a setuid copy could be pointed at a fake server.
+  - It doesn't switch to the user's uid, gid or home directory, as
+    djb's checkpassword does; it runs the next program as whoever ran
+    it.  SMTP AUTH only needs the exit status.  So it is not a
+    drop-in replacement for qmail-pop3d's checkpassword.
+- Source: written here; public domain under CC0 1.0.  Compiled with
+  `-Wall -Wextra -Werror`.
+- Tested: `tests/checkldappassword.sh` starts Debian's slapd with a
+  test user, a test CA and a server certificate, and makes 35 checks,
+  mostly as qmaild: the right password over ldaps and over ldap:// with
+  StartTLS; a wrong password, an empty one (which the test server
+  accepts as anonymous, as the test confirms) and an unknown user;
+  eight malformed user names; ldap:// to a server without TLS, with
+  and without `LDAP_INSECURE_NO_TLS=1`; an untrusted certificate, a
+  certificate for another host name, and `LDAPTLS_REQCERT=never`;
+  an unreachable server; bad settings; a setuid copy; misuse.  Builds
+  with the empty-password check or the setuid check removed fail the
+  test.
 
 Considered and not included
 ---------------------------
