@@ -20,8 +20,10 @@ Layout
   qmail's and netqmail's own.
 - `checkpassword/`: D. J. Bernstein's checkpassword 0.90 exactly as
   released, plus the changes listed below; used for SMTP AUTH.
-- `patches/`: third-party patches exactly as released, kept for
-  reference; the adapted versions are applied in `src/` (see below).
+- `upstream/`: every original archive this repository is built
+  from (qmail, netqmail, checkpassword, the SMTP AUTH patch),
+  committed as downloaded, with a README giving each one's source,
+  checksum, license and import commit.
 - `Dockerfile`, `container/`: the container build.
 - `tests/`: a smoke test and tests of checkpassword and SMTP AUTH run
   against a built image, and unit tests
@@ -33,16 +35,17 @@ Base
 ----
 
 The first two commits in this repository import the original
-releases, unmodified, into `src/`:
+releases, unmodified, into `src/`.  Both archives are in `upstream/`,
+whose README says where each came from and what it was checked
+against:
 
     qmail-1.03.tar.gz     D. J. Bernstein, 1998-06-15
       sha256 21ed6c562cbb55092a66197c35c8222b84115d1acab0854fdb1ad1f301626f88
     netqmail-1.06.tar.gz  2007-11-30
       sha256 8e7d98d15211fc9f9c28109e942e2268f42a6672d68df92a42f2afa90ff00532
 
-Each checksum was confirmed against at least two independent sources
-(see the commit messages).  qmail 1.03 has been in the public domain
-since 2007-11-30.
+Each checksum was confirmed against at least two independent sources.
+qmail 1.03 has been in the public domain since 2007-11-30.
 
 
 Building
@@ -120,11 +123,18 @@ that workflow from this repository:
 License
 -------
 
-`src/` and `checkpassword/` are D. J. Bernstein's code, which he
-placed in the public domain (qmail in 2007, checkpassword in 2018;
-https://cr.yp.to/distributors.html).  Everything written for this
-project is likewise dedicated to the public domain, under CC0 1.0
-Universal (`LICENSE`).
+- qmail 1.03 and checkpassword 0.90 are D. J. Bernstein's code, which
+  he placed in the public domain (qmail in 2007, checkpassword in
+  2018; https://cr.yp.to/distributors.html).
+- netqmail's distributors claim no copyright on their changes, except
+  James Craig Burley's qmail-isoc patch, which is under an MIT-style
+  license (`src/old-patches/qmail-isoc.patch`, `src/COPYRIGHT`).
+- The SMTP AUTH patch (qmail-auth-20010105) is in the public domain.
+- Everything written for this project is likewise dedicated to the
+  public domain, under CC0 1.0 Universal (`LICENSE`).
+
+`upstream/README` gives each third-party source's license with a
+quote or link.
 
 
 Changes from netqmail 1.06
@@ -382,11 +392,10 @@ Changes from netqmail 1.06
 - Why: to let our own users send mail through our server from
   anywhere, with their password, without opening it to relaying.
 - Source: Eric M. Johnston's qmail-auth-20010105, imported unmodified
-  into `patches/qmail-auth-20010105/` in #20 (sha256
+  in #20.  The original archive is in `upstream/`, downloaded from the
+  Internet Archive's copy of qmail.org (sha256
   2870fe605f1ce889c757de7d23544c88e81f4480996ea744981e5f7f9e708597;
-  its SHA-1 matches the Internet Archive's captures of
-  http://www.qmail.org/qmail-auth-20010105.tar.gz from 2005 to 2012).
-  Public domain (README.auth).  `auth.patch` is applied to `src/`
+  see `upstream/README`).  Public domain (README.auth).  `auth.patch` is applied to `src/`
   with only two context lines changed for netqmail 1.06 (`err_vrfy`
   and `smtp_rset` take an argument there); `base64.c` and `base64.h`
   are copied unchanged.  This is the same code panoptic.com has run

@@ -32,6 +32,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check upstream archives
+        run: cd upstream && sha256sum -c SHA256SUMS
+
       - name: Build
         run: $CONTAINER_ENGINE build -t qmail .
 
