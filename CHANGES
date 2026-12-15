@@ -2,9 +2,6 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
-20261215 feature: checkldappassword, a checkpassword-compatible program
-         that binds to LDAP as the user, as
-         /var/qmail/bin/checkldappassword
 20261215 legal: our own code is dedicated to the public domain under
          CC0 1.0 (LICENSE)
 20261215 feature: checkpassword 0.90 (djb) installed as

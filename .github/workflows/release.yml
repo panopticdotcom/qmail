@@ -50,8 +50,6 @@ jobs:
       - name: checkpassword test
         run: sh tests/checkpassword.sh qmail
 
-      - name: checkldappassword test
-        run: sh tests/checkldappassword.sh qmail
 
       - name: Unit tests
         run: |

@@ -29,12 +29,6 @@ WORKDIR /checkpassword
 COPY checkpassword/ .
 RUN make it
 
-# checkldappassword (ours), for SMTP AUTH against LDAP accounts.
-RUN dnf -y install openldap-devel && dnf clean all
-WORKDIR /checkldappassword
-COPY checkldappassword/ .
-RUN cc -O2 -Wall -Wextra -Werror -o checkldappassword checkldappassword.c -lldap -llber
-
 FROM ${RUN_IMAGE}
 COPY container/qmail-ids.sh /usr/local/sbin/qmail-ids.sh
 RUN sh /usr/local/sbin/qmail-ids.sh && rm /usr/local/sbin/qmail-ids.sh
@@ -47,9 +41,6 @@ RUN /tmp/instcheck && rm /tmp/instcheck
 COPY --from=build /checkpassword/checkpassword /var/qmail/bin/checkpassword
 RUN chown root:nofiles /var/qmail/bin/checkpassword && \
     chmod 4750 /var/qmail/bin/checkpassword
-# checkldappassword binds to LDAP as the user and needs no privileges;
-# it refuses to run if it is ever made setuid.
-COPY --from=build /checkldappassword/checkldappassword /var/qmail/bin/checkldappassword
 LABEL org.opencontainers.image.title="panoptic qmail" \
       org.opencontainers.image.description="netqmail 1.06 plus a short list of documented changes" \
       org.opencontainers.image.source="https://github.com/panopticdotcom/qmail" \
