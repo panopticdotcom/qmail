@@ -47,6 +47,9 @@ jobs:
       - name: Smoke test
         run: podman run --rm -v "$PWD/tests:/tests:ro" qmail sh /tests/smoke-local-delivery.sh
 
+      - name: checkpassword test
+        run: sh tests/checkpassword.sh qmail
+
       - name: Unit tests
         run: |
           podman build --target build -t qmail-build .

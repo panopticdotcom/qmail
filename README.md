@@ -18,9 +18,11 @@ Layout
 - `src/`: qmail 1.03 and netqmail 1.06 exactly as released, plus the
   code changes listed below.  `src/README` and `src/CHANGES` are
   qmail's and netqmail's own.
+- `checkpassword/`: D. J. Bernstein's checkpassword 0.90 exactly as
+  released, plus the changes listed below; used for SMTP AUTH.
 - `Dockerfile`, `container/`: the container build.
-- `tests/`: a smoke test run against a built image, and unit tests
-  (`tests/unit/`) run in its build stage.
+- `tests/`: a smoke test and a checkpassword test run against a built
+  image, and unit tests (`tests/unit/`) run in its build stage.
 - `.github/`: continuous integration and releases (see Releases).
 
 
@@ -61,6 +63,11 @@ To test a built image:
 
     podman run --rm -v "$PWD/tests:/tests:ro,Z" qmail \
         sh /tests/smoke-local-delivery.sh
+
+and, on the host, to test checkpassword (it adds a throwaway layer
+with a test user):
+
+    sh tests/checkpassword.sh qmail
 
 The unit tests in `tests/unit/` are C programs compiled against
 qmail's own built libraries.  They run in the image's build stage:
@@ -295,6 +302,35 @@ Changes from netqmail 1.06
   with no address, and a well-formed answer still gives both of its
   addresses.  Compiler warnings are unchanged (221) and the smoke
   test passes.
+
+### checkpassword 0.90 (checkpassword/)
+
+- What: D. J. Bernstein's checkpassword 0.90, built and installed as
+  `/var/qmail/bin/checkpassword`, owned by root and group nofiles,
+  mode 4750 (setuid root; only group nofiles may run it).  It is the
+  program qmail-smtpd's SMTP AUTH, added in a later release, uses to
+  check a password against the system's own accounts
+  (`/etc/passwd` and `/etc/shadow`).
+- Why: SMTP AUTH needs a password checker with djb's checkpassword
+  interface, and this is the original.  It reads the shadow file, so
+  it must run as root; setuid lets qmail-smtpd, which runs as qmaild
+  in group nofiles, call it, and the mode keeps everyone else out.
+- Source: checkpassword-0.90.tar.gz from https://cr.yp.to/checkpwd.html,
+  imported unmodified in #12 (sha256 74300364b6be26be08e34f768532e911789827179e680bc89db3525fe415762f,
+  matching the NetBSD mirror and the FreeBSD and NetBSD package
+  records).  djb placed this exact tarball in the public domain on
+  2018-07-29 (https://cr.yp.to/distributors.html).  netqmail 1.06's
+  errno patch for it (`src/other-patches/checkpassword-0.90.errno.patch`)
+  is applied unchanged, so it builds with current glibc.
+- Behavior: nothing changes unless something runs it.  On success it
+  switches to the user's uid, gid and home directory and runs the
+  next program, as djb documents.
+- Tested: `tests/checkpassword.sh` adds a test user to the image and
+  runs checkpassword as qmaild, group nofiles: the right password is
+  accepted and the next program runs as the user in their home; a
+  wrong password, an empty password and an unknown user are refused
+  and the next program doesn't run; a user outside group nofiles
+  can't run it at all.  The smoke and unit tests pass.
 
 Considered and not included
 ---------------------------
