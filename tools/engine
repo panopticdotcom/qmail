@@ -1,0 +1,10 @@
+#!/bin/sh
+# tools/engine: print the container engine the scripts use:
+# $CONTAINER_ENGINE if set, else docker, else podman (for podman
+# without its docker command).  The scripts only use commands and
+# options both understand.
+if [ -n "$CONTAINER_ENGINE" ]; then echo "$CONTAINER_ENGINE"
+elif command -v docker >/dev/null 2>&1; then echo docker
+elif command -v podman >/dev/null 2>&1; then echo podman
+else echo "tools/engine: neither docker nor podman is installed" >&2; exit 1
+fi

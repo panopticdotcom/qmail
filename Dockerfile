@@ -1,7 +1,7 @@
 # panoptic qmail: build netqmail 1.06 (plus the changes listed in
 # CHANGES and README.md) and install it in /var/qmail.
 #
-# Build:  podman build -t qmail .     (docker build works the same)
+# Build:  docker build -t qmail .     (podman build works the same)
 #
 # The image holds qmail itself and nothing site-specific: no control
 # files, no domains, no aliases.  Mount those at run time.
