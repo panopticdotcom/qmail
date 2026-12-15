@@ -20,6 +20,8 @@ Layout
   qmail's and netqmail's own.
 - `checkpassword/`: D. J. Bernstein's checkpassword 0.90 exactly as
   released, plus the changes listed below; used for SMTP AUTH.
+- `patches/`: third-party patches exactly as released, kept for
+  reference; the adapted versions are applied in `src/` (see below).
 - `Dockerfile`, `container/`: the container build.
 - `tests/`: a smoke test and a test of checkpassword run against a
   built image, and unit tests
