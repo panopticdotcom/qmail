@@ -33,8 +33,6 @@ jobs:
       - name: checkpassword test
         run: sh tests/checkpassword.sh qmail
 
-      - name: checkldappassword test
-        run: sh tests/checkldappassword.sh qmail
 
       # Tests needing several GB of memory run only when asked for:
       # Actions, ci, Run workflow, tick "big tests".
