@@ -59,6 +59,19 @@ has "the client can cancel with *" '^501 auth exchange cancelled'
 out=$(printf 'EHLO client.test\r\nAUTH PLAIN !!!!\r\nQUIT\r\n' | auth)
 has "malformed base64 is refused" '^501 malformed auth input'
 
+out=$(printf 'EHLO client.test\r\nAUTH PLAIN %s\r\nQUIT\r\n' "$(b64 "a\0tester\0$good" | tr -d =)" | auth)
+has "base64 without its padding is refused" '^501 malformed auth input'
+out=$(printf 'EHLO client.test\r\nAUTH PLAIN %s\r\nQUIT\r\n' "$(b64 "a\0tester\0$good")" | auth)
+has "...and accepted with it (authorization id a, ignored)" '^235 '
+
+# A user name with a 0 byte in it would put the rest of the name where
+# checkprogram expects the password.
+out=$(printf 'EHLO client.test\r\nAUTH LOGIN\r\n%s\r\n%s\r\nQUIT\r\n' "$(b64 "tester\0$good")" "$(b64 x)" | auth)
+has "a LOGIN user name containing a 0 byte is refused" '^501 malformed auth input'
+hasnt "...and not accepted with the password hidden in it" '^235 '
+out=$(printf 'EHLO client.test\r\nAUTH LOGIN\r\n%s\r\n%s\r\nQUIT\r\n' "$(b64 tester)" "$(b64 "$good\0x")" | auth)
+has "a LOGIN password containing a 0 byte is refused" '^501 malformed auth input'
+
 out=$(printf 'EHLO client.test\r\nAUTH PLAIN %s\r\nQUIT\r\n' "$(b64 "\0tester\0$good")" | smtpd)
 has "without the new arguments, AUTH is not available" '^503 auth not available'
 hasnt "without the new arguments, EHLO doesn't offer AUTH" '^250-AUTH'

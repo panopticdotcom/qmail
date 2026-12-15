@@ -25,6 +25,7 @@ stralloc *out; /* not null terminated */
     return 0;
   }
 
+  if (l % 4) return 1; /* SASL base64 is always padded (RFC 4648) */
   if (!stralloc_ready(out,l + 2)) return -1; /* XXX generous */
   s = out->s;
 
