@@ -89,6 +89,7 @@ int wanttype;
  rrtype = getshort(responsepos);
  rrdlen = getshort(responsepos + 8);
  responsepos += 10;
+ if (rrdlen > responseend - responsepos) return DNS_SOFT;
 
  if (rrtype == wanttype)
   {
@@ -123,6 +124,7 @@ int wanttype;
  rrtype = getshort(responsepos);
  rrdlen = getshort(responsepos + 8);
  responsepos += 10;
+ if (rrdlen > responseend - responsepos) return DNS_SOFT;
 
  if (rrtype == wanttype)
   {
@@ -161,6 +163,7 @@ int wanttype;
  rrtype = getshort(responsepos);
  rrdlen = getshort(responsepos + 8);
  responsepos += 10;
+ if (rrdlen > responseend - responsepos) return DNS_SOFT;
 
  if (rrtype == wanttype)
   {

@@ -263,3 +263,35 @@ Changes from netqmail 1.06
   and sends no ANY query.  Compiler warnings are unchanged (221) and
   the smoke test passes.  The patch has also run on the production
   qmail this fork replaces since 2021.
+
+### DNS records that run past the end of the answer
+
+- What: `findname()`, `findip()` and `findmx()` (`src/dns.c`) check
+  that a record's stated data length fits in what's left of the
+  answer, and treat a record that doesn't as a temporary DNS failure,
+  as they already treat other malformed answers.
+- Why: each record in a DNS answer states the length of its data.
+  dns.c checked that a record's 10-byte header fit in the answer,
+  but not its data.  For an address record it then read four bytes
+  of address (two bytes of preference for an MX record) even when
+  the answer ended right after the header, taking them from whatever
+  followed the answer in memory.  The DNS server of any domain qmail
+  sends mail to can send such an answer.
+- Severity: low.  At most four bytes are read past the answer, from
+  qmail's own variables; nothing is written.  The worst outcome is
+  that qmail-remote tries to deliver one message to an address made
+  of those bytes, which the sender of the answer can't choose.
+- Source: written here; found while reviewing how dns.c handles
+  oversized answers.  netqmail 1.06 and notqmail 1.09 have the same
+  code.
+- Behavior: none for well-formed answers.  A malformed answer now
+  defers delivery ("Sorry, I couldn't find any host by that name.
+  (#4.1.2)"), as other malformed answers already did.
+- Tested: `tests/unit/dns-record-length.c` replaces the resolver and
+  fills the rest of the buffer after each answer with the bytes of
+  192.0.2.99.  On the unfixed code an address record with no data
+  gave 192.0.2.99 and one with half its data gave 192.0.192.0, both
+  as successful lookups; with the fix both are temporary failures
+  with no address, and a well-formed answer still gives both of its
+  addresses.  Compiler warnings are unchanged (221) and the smoke
+  test passes.
