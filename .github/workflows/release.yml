@@ -57,6 +57,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Keep the login in Docker's credential file, which podman can
+          # use too, so the attestation step below can push to ghcr.io.
+          mkdir -p "$HOME/.docker"
+          export REGISTRY_AUTH_FILE="$HOME/.docker/config.json"
           echo "$GH_TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           podman push --digestfile digest qmail "$IMAGE:$VERSION"
           podman push qmail "$IMAGE:${VERSION%.*}"
