@@ -2,6 +2,7 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261215 version: panoptic qmail 2.0.1
 20261215 security: dns.c refuses a record whose stated length runs past
          the end of the DNS answer, instead of reading past it
 20261215 code: qmail-remote looks up a recipient domain's canonical name
