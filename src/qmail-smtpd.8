@@ -31,13 +31,10 @@ header fields.
 supports ESMTP, including the 8BITMIME, PIPELINING, and AUTH options.
 
 .B qmail-smtpd
-can accept LOGIN, PLAIN, and CRAM-MD5 AUTH types.  It invokes
+can accept LOGIN and PLAIN AUTH types.  It invokes
 .IR checkprogram ,
-which reads on file descriptor 3 the username, a 0 byte, the password
-or challenge derived from
-.IR hostname ,
-another 0 byte, a CRAM-MD5 response (if applicable to the AUTH type),
-and a final 0 byte.
+which reads on file descriptor 3 the username, a 0 byte, the password,
+another 0 byte, and a final 0 byte.
 .I checkprogram
 invokes
 .I subprogram

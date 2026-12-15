@@ -2,6 +2,8 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261215 change: qmail-smtpd's AUTH drops CRAM-MD5, which checkpassword-
+         style programs that check hashes or LDAP can't verify
 20261215 bugfix: qmail-smtpd offers AUTH only when given hostname,
          checkprogram and subprogram
 20261215 feature: SMTP AUTH (LOGIN, PLAIN, CRAM-MD5) in qmail-smtpd, from

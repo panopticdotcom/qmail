@@ -365,8 +365,8 @@ Changes from netqmail 1.06
 ### SMTP AUTH (qmail-auth-20010105)
 
 - What: qmail-smtpd accepts the ESMTP AUTH command (RFC 4954) with
-  the LOGIN and PLAIN mechanisms, and CRAM-MD5 as the patch was
-  released.  It takes three new arguments:
+  the LOGIN and PLAIN mechanisms (the patch's CRAM-MD5 is removed
+  below).  It takes three new arguments:
 
       qmail-smtpd hostname checkprogram subprogram...
 
@@ -427,6 +427,30 @@ Changes from netqmail 1.06
 - Tested: `tests/smtp-auth.sh` checks that EHLO offers no AUTH, and
   AUTH is refused, with no arguments and with no subprogram.  Those
   checks fail on the code before this change.
+
+### SMTP AUTH: CRAM-MD5 removed
+
+- What: qmail-smtpd no longer offers or accepts AUTH CRAM-MD5; only
+  LOGIN and PLAIN.  AUTH CRAM-MD5 gets "504 auth type
+  unimplemented".  The hostname argument is still required, so
+  existing command lines keep working; it was only used to build the
+  CRAM-MD5 challenge.
+- Why: CRAM-MD5 can only be verified by a program that knows the
+  user's password itself, not a hash of it.  checkpassword (which
+  compares crypt() hashes) and checkldappassword (which binds to LDAP
+  with the password) can't: for them the patch sends the challenge
+  as the "password", so every CRAM-MD5 login fails, and with LDAP it
+  also counts as a failed login against the account.  Clients that
+  see CRAM-MD5 offered often prefer it to PLAIN, so offering it breaks
+  logins that would otherwise work.  It also needs plaintext-
+  equivalent password storage and MD5, and the IETF has recommended
+  against it since 2008; with TLS in front, PLAIN is the better choice.
+- Behavior: only LOGIN and PLAIN are offered.  A checkprogram that
+  did support CRAM-MD5 (such as vpopmail's vchkpw) can no longer be
+  used for it.
+- Tested: `tests/smtp-auth.sh` checks that EHLO offers exactly
+  `AUTH LOGIN PLAIN` and that AUTH CRAM-MD5 is refused without a
+  challenge.  Those checks fail on the code before this change.
 
 Considered and not included
 ---------------------------

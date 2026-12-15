@@ -245,8 +245,8 @@ void smtp_ehlo(arg) char *arg;
 {
   smtp_greet("250-");
   if (hostname) {
-    out("\r\n250-AUTH LOGIN CRAM-MD5 PLAIN");
-    out("\r\n250-AUTH=LOGIN CRAM-MD5 PLAIN");
+    out("\r\n250-AUTH LOGIN PLAIN");
+    out("\r\n250-AUTH=LOGIN PLAIN");
   }
   out("\r\n250-PIPELINING\r\n250 8BITMIME\r\n");
   seenmail = 0; dohelo(arg);
@@ -414,7 +414,6 @@ void smtp_data(arg) char *arg; {
 }
 
 
-char unique[FMT_ULONG + FMT_ULONG + 3];
 static stralloc authin = {0};
 static stralloc user = {0};
 static stralloc pass = {0};
@@ -533,52 +532,12 @@ int auth_plain(arg) char *arg;
   return authenticate();
 }
 
-int auth_cram()
-{
-  int i, r;
-  char *s;
-
-  s = unique;
-  s += fmt_uint(s,getpid());
-  *s++ = '.';
-  s += fmt_ulong(s,(unsigned long) now());
-  *s++ = '@';
-  *s++ = 0;
-
-  if (!stralloc_copys(&pass,"<")) die_nomem();
-  if (!stralloc_cats(&pass,unique)) die_nomem();
-  if (!stralloc_cats(&pass,hostname)) die_nomem();
-  if (!stralloc_cats(&pass,">")) die_nomem();
-  if (b64encode(&pass,&slop) < 0) die_nomem();
-  if (!stralloc_0(&slop)) die_nomem();
-
-  out("334 ");
-  out(slop.s);
-  out("\r\n");
-  flush();
-
-  if (authgetl() < 0) return -1;
-  if (r = b64decode(authin.s,authin.len,&slop) == 1) return err_input();
-  if (r == -1 || !stralloc_0(&slop)) die_nomem();
-
-  i = str_chr(slop.s,' ');
-  s = slop.s + i;
-  while (*s == ' ') ++s;
-  slop.s[i] = 0;
-  if (!stralloc_copys(&user,slop.s)) die_nomem();
-  if (!stralloc_copys(&resp,s)) die_nomem();
-
-  if (!user.len || !resp.len) return err_input();
-  return authenticate();
-}
-
 struct authcmd {
   char *text;
   int (*fun)();
 } authcmds[] = {
   { "login", auth_login }
 , { "plain", auth_plain }
-, { "cram-md5", auth_cram }
 , { 0, err_noauth }
 };
 
