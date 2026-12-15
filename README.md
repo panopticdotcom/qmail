@@ -393,9 +393,8 @@ Changes from netqmail 1.06
   since 2016.
 - Behavior: AUTH is refused ("503 auth not available") unless the
   new arguments are given, so an existing qmail-smtpd setup keeps
-  working as before.  As released, the patch advertises AUTH in the
-  EHLO reply even then; that and other problems found reviewing it
-  are fixed in the changes below.  qmail has no TLS, so passwords
+  working as before.  Problems found reviewing the patch are fixed in
+  the changes below.  qmail has no TLS, so passwords
   cross the network as plain text unless something in front of
   qmail-smtpd (a TLS proxy, or a port only reachable over a VPN)
   protects them.
@@ -409,6 +408,25 @@ Changes from netqmail 1.06
   mechanism, a cancelled exchange and malformed base64 are refused;
   without the new arguments AUTH is not available.  The smoke, unit
   and checkpassword tests pass.
+
+### SMTP AUTH: off unless configured
+
+- What: qmail-smtpd offers AUTH in its EHLO reply, and accepts it,
+  only when it is given all three arguments: hostname, checkprogram
+  and subprogram.  Otherwise EHLO is netqmail's, and AUTH gets
+  "503 auth not available".
+- Why: as released, the patch advertises AUTH in every EHLO reply,
+  even when qmail-smtpd has no program to check passwords with.
+  Clients then try AUTH and fail, and an MX that was never meant to
+  offer AUTH appears to.  With a hostname and checkprogram but no
+  subprogram, every AUTH failed; now it isn't offered.  Without the
+  arguments, main() also set childargs to point past the end of
+  argv; it is now set only when they are present.
+- Behavior: an unchanged netqmail setup (qmail-smtpd with no
+  arguments) behaves exactly as netqmail 1.06.
+- Tested: `tests/smtp-auth.sh` checks that EHLO offers no AUTH, and
+  AUTH is refused, with no arguments and with no subprogram.  Those
+  checks fail on the code before this change.
 
 Considered and not included
 ---------------------------

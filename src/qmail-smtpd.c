@@ -238,11 +238,16 @@ void smtp_helo(arg) char *arg;
   smtp_greet("250 "); out("\r\n");
   seenmail = 0; dohelo(arg);
 }
+char *hostname = 0; /* set, with childargs, only if AUTH is configured */
+char **childargs = 0;
+
 void smtp_ehlo(arg) char *arg;
 {
   smtp_greet("250-");
-  out("\r\n250-AUTH LOGIN CRAM-MD5 PLAIN");
-  out("\r\n250-AUTH=LOGIN CRAM-MD5 PLAIN");
+  if (hostname) {
+    out("\r\n250-AUTH LOGIN CRAM-MD5 PLAIN");
+    out("\r\n250-AUTH=LOGIN CRAM-MD5 PLAIN");
+  }
   out("\r\n250-PIPELINING\r\n250 8BITMIME\r\n");
   seenmail = 0; dohelo(arg);
 }
@@ -415,8 +420,6 @@ static stralloc user = {0};
 static stralloc pass = {0};
 static stralloc resp = {0};
 static stralloc slop = {0};
-char *hostname;
-char **childargs;
 substdio ssup;
 char upbuf[128];
 int authd = 0;
@@ -585,7 +588,7 @@ char *arg;
   int i;
   char *cmd = arg;
 
-  if (!hostname || !*childargs)
+  if (!hostname)
   {
     out("503 auth not available (#5.3.3)\r\n");
     return;
@@ -636,8 +639,10 @@ void main(argc,argv)
 int argc;
 char **argv;
 {
-  hostname = argv[1];
-  childargs = argv + 2;
+  if (argc > 3) { /* hostname checkprogram subprogram... */
+    hostname = argv[1];
+    childargs = argv + 2;
+  }
 
   sig_pipeignore();
   if (chdir(auto_qmail) == -1) die_control();

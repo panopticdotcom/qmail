@@ -57,5 +57,11 @@ has "malformed base64 is refused" '^501 malformed auth input'
 
 out=$(printf 'EHLO client.test\r\nAUTH PLAIN %s\r\nQUIT\r\n' "$(b64 "\0tester\0$good")" | smtpd)
 has "without the new arguments, AUTH is not available" '^503 auth not available'
+hasnt "without the new arguments, EHLO doesn't offer AUTH" '^250-AUTH'
+has "without the new arguments, EHLO is netqmail's" '^250-PIPELINING$'
+
+out=$(printf 'EHLO client.test\r\nAUTH PLAIN %s\r\nQUIT\r\n' "$(b64 "\0tester\0$good")" | smtpd mail.example.test $Q/bin/checkpassword)
+hasnt "with no subprogram, EHLO doesn't offer AUTH" '^250-AUTH'
+has "with no subprogram, AUTH is not available" '^503 auth not available'
 
 [ $fail = 0 ] && echo "PASS: smtp-auth" || { echo "FAIL: smtp-auth"; exit 1; }
