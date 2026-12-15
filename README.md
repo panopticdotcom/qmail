@@ -229,3 +229,37 @@ Changes from netqmail 1.06
   `substdio_putflush` passed a negative length; with the fix all
   three pass.  Compiler warnings are unchanged and the smoke test
   passes.
+
+### qmail-remote asks for CNAME records, not ANY
+
+- What: `dns_cname()` (`src/dns.c`) queries for CNAME records instead
+  of ANY when qmail-remote looks up a recipient domain's canonical
+  name.  A one-line change.
+- Why: unless `control/smtproutes` names a relay, qmail-remote looks
+  up every recipient domain before delivery.  djb used an ANY query
+  in 1996 to work around a bug in BIND releases before 4.9.4.  Today
+  resolvers often refuse ANY (Cloudflare's 1.1.1.1 answers NOTIMP),
+  answer with a placeholder (RFC 8482; Google's 8.8.8.8 answers
+  HINFO "RFC8482"), or return a large answer that doesn't fit
+  qmail's 512-byte buffer.  A temporary failure defers the message
+  with "CNAME lookup failed temporarily. (#4.4.3)"; a refusal or a
+  placeholder silently skips the CNAME rewrite.  A CNAME query asks
+  for exactly what qmail uses, and caching resolvers can answer it
+  from their cache.
+- Source: Jonathan de Boyne Pollard's any-to-cname patch (2003),
+  distributed at http://www.memoryhole.net/qmail/any-to-cname.patch,
+  also applied by notqmail (commit b05ec6c).  The patch notes that
+  djb's dnscache has problems answering CNAME queries; resolvers in
+  common use don't.
+- Behavior: the same rewrite as before, from a query today's
+  resolvers answer.  It only affects deliveries without an
+  smtproutes relay.  notqmail later removed the rewrite altogether,
+  since RFC 5321 leaves CNAME handling to the receiving side; that
+  would change behavior, so it isn't done here.
+- Tested: `tests/unit/dns-cname-query.c` replaces the resolver with
+  one that fails ANY queries (TRY_AGAIN) and answers CNAME queries.
+  On the unfixed code `dns_cname()` returned DNS_SOFT, didn't follow
+  the CNAME and sent an ANY query; with the fix it follows the CNAME
+  and sends no ANY query.  Compiler warnings are unchanged (221) and
+  the smoke test passes.  The patch has also run on the production
+  qmail this fork replaces since 2021.
