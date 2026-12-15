@@ -1,0 +1,40 @@
+#!/bin/sh
+# Export every change this repository makes to its upstream sources as
+# patch files, one per commit, in the order they were made.
+#
+#   sh tools/export-patches [OUTDIR]        (default: dist/patches)
+#
+# For each tree built from an archive in upstream/, OUTDIR gets a
+# directory named after that archive, holding the commits that changed
+# the tree after it was imported, as "git format-patch" files with
+# paths relative to the tree, and a "series" file listing them in
+# order:
+#
+#   netqmail-1.06/        changes to src/            (after b496dd2)
+#   checkpassword-0.90/   changes to checkpassword/  (after 292275c)
+#
+# Applying a series in order to its extracted archive gives exactly the
+# tree in this repository; tools/check-patches proves it.  Needs the
+# full git history (in GitHub Actions: checkout with fetch-depth: 0).
+set -e
+out=${1:-dist/patches}
+cd "$(dirname "$0")/.."
+if [ -e "$out" ]; then echo "export-patches: $out already exists" >&2; exit 1; fi
+
+# tree  archive name  import commit
+trees='src netqmail-1.06 b496dd2
+checkpassword checkpassword-0.90 292275c'
+
+echo "$trees" | while read -r tree name base; do
+  dir="$out/$name"
+  mkdir -p "$dir"
+  : > "$dir/series"
+  n=0
+  for c in $(git rev-list --reverse "$base..HEAD" -- "$tree"); do
+    n=$((n + 1))
+    f=$(git format-patch --no-signature --relative="$tree" \
+          --start-number "$n" -o "$dir" -1 "$c")
+    basename "$f" >> "$dir/series"
+  done
+  echo "$name: $n patches in $dir"
+done

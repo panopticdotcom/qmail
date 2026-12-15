@@ -2,6 +2,9 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261215 build: tools/export-patches writes our changes as one patch per
+         commit; CI checks they rebuild src/ and checkpassword/ from
+         upstream/; releases publish them as a GitHub release
 20261215 doc: upstream/ holds every original archive (qmail, netqmail,
          checkpassword, qmail-auth) with its source, checksum and
          license; CI checks the checksums
