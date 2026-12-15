@@ -137,8 +137,10 @@ Changes from netqmail 1.06
 - Source: written here.
 - Behavior: none; no changes to `src/`.
 - Tested: actionlint (with shellcheck) passes; `ci.yml` runs on the
-  pull request that adds it.  `release.yml` is first exercised by
-  the 2.0.0 release.
+  pull request that adds it.  The first 2.0.0 release run showed
+  that the attestation step looks for the registry login only in
+  Docker's credential file, so `release.yml` keeps podman's login
+  there (#7).
 
 ### CVE-2005-1513: integer overflows in stralloc_readyplus() and alloc()
 
