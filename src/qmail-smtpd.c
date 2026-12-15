@@ -25,6 +25,7 @@
 #include "commands.h"
 #include "wait.h"
 #include "fd.h"
+#include "base64.h"
 
 #define MAXHOPS 100
 unsigned int databytes = 0;
@@ -488,22 +489,24 @@ int auth_login(arg) char *arg;
   int r;
 
   if (*arg) {
-    if (r = b64decode(arg,str_len(arg),&user) == 1) return err_input();
+    if ((r = b64decode(arg,str_len(arg),&user)) == 1) return err_input();
   }
   else {
     out("334 VXNlcm5hbWU6\r\n"); flush(); /* Username: */
     if (authgetl() < 0) return -1;
-    if (r = b64decode(authin.s,authin.len,&user) == 1) return err_input();
+    if ((r = b64decode(authin.s,authin.len,&user)) == 1) return err_input();
   }
   if (r == -1) die_nomem();
 
   out("334 UGFzc3dvcmQ6\r\n"); flush(); /* Password: */
 
   if (authgetl() < 0) return -1;
-  if (r = b64decode(authin.s,authin.len,&pass) == 1) return err_input();
+  if ((r = b64decode(authin.s,authin.len,&pass)) == 1) return err_input();
   if (r == -1) die_nomem();
 
   if (!user.len || !pass.len) return err_input();
+  if (byte_chr(user.s,user.len,0) < user.len) return err_input();
+  if (byte_chr(pass.s,pass.len,0) < pass.len) return err_input();
   return authenticate();  
 }
 
@@ -512,12 +515,12 @@ int auth_plain(arg) char *arg;
   int r, id = 0;
 
   if (*arg) {
-    if (r = b64decode(arg,str_len(arg),&slop) == 1) return err_input();
+    if ((r = b64decode(arg,str_len(arg),&slop)) == 1) return err_input();
   }
   else {
     out("334 ok, go on\r\n"); flush();
     if (authgetl() < 0) return -1;
-    if (r = b64decode(authin.s,authin.len,&slop) == 1) return err_input();
+    if ((r = b64decode(authin.s,authin.len,&slop)) == 1) return err_input();
   }
   if (r == -1 || !stralloc_0(&slop)) die_nomem();
   while (slop.s[id]) id++; /* ignore authorize-id */

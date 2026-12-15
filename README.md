@@ -475,6 +475,35 @@ Changes from netqmail 1.06
   fail on the code before this change).  It also checks that AUTH
   succeeds with qmail-smtpd's stderr closed.
 
+### SMTP AUTH: input handling
+
+- What: three fixes to how the AUTH patch reads what the client sends.
+  - Base64 that isn't a multiple of four characters is refused
+    ("501 malformed auth input").  `b64decode()` looked at the second
+    and third characters of the last group even when the input ended
+    before them, reading up to two bytes past the end of its buffer.
+    SASL always pads base64 (RFC 4648, RFC 4954), so real clients are
+    unaffected.
+  - AUTH LOGIN refuses a user name or password containing a 0 byte.
+    The checkprogram reads 0-terminated fields, so a name like
+    "user\0password" put the password in the user name field and
+    the real password field after it was ignored.  It gave no access
+    without the password, but the program checked something other
+    than what the client typed.  (PLAIN already splits on 0 bytes,
+    as its format requires.)
+  - `if (r = b64decode(...) == 1)` assigned the result of the
+    comparison, not of b64decode(), so an out-of-memory error from
+    b64decode() was never noticed.  The parentheses are fixed, and
+    qmail-smtpd.c includes base64.h.
+- Behavior: well-formed AUTH exchanges are unchanged.
+- Tested: a new unit test, `tests/unit/auth-base64.c`, puts each input
+  at the very end of a readable page: unpadded input crashed the old
+  decoder and is refused by the new one, while padded input still
+  decodes.  `tests/smtp-auth.sh` checks that unpadded base64 and
+  LOGIN fields containing a 0 byte get 501, where the old code
+  accepted both, and that a PLAIN response with an authorization id
+  still works.
+
 Considered and not included
 ---------------------------
 
