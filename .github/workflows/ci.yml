@@ -31,9 +31,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0  # tools/export-patches needs the history
 
-      - name: Check upstream archives
-        run: cd upstream && sha256sum -c SHA256SUMS
+      # The archives in upstream/ match SHA256SUMS, and our changes,
+      # exported as one patch per commit and applied in order to them,
+      # give exactly src/ and checkpassword/.
+      - name: Check upstream archives and patches
+        run: sh tools/check-patches
 
       - name: Build
         run: $CONTAINER_ENGINE build -t qmail .

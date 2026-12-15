@@ -24,6 +24,8 @@ Layout
   from (qmail, netqmail, checkpassword, the SMTP AUTH patch),
   committed as downloaded, with a README giving each one's source,
   checksum, license and import commit.
+- `tools/`: `engine` (Docker or podman), `export-patches` and
+  `check-patches` (see Patches).
 - `Dockerfile`, `container/`: the container build.
 - `tests/`: a smoke test and tests of checkpassword and SMTP AUTH run
   against a built image, and unit tests
@@ -118,6 +120,46 @@ that workflow from this repository:
 
     gh attestation verify oci://ghcr.io/panopticdotcom/qmail:2.0.0 \
         -R panopticdotcom/qmail
+
+From 2.2.0 on, each release is also a GitHub release carrying
+`panoptic-qmail-X.Y.Z-patches.tar.gz`, our changes as patch files
+(see Patches), with its own attestation:
+
+    gh attestation verify panoptic-qmail-2.2.0-patches.tar.gz \
+        -R panopticdotcom/qmail
+
+
+Patches
+-------
+
+The repository keeps the patched trees, `src/` and `checkpassword/`,
+because they are easier to work on and review than patch files.  For
+anyone who wants our changes as patches, for example to apply some of
+them to their own netqmail:
+
+    sh tools/export-patches [OUTDIR]       (default: dist/patches)
+
+writes one patch per commit that changed a tree after it was
+imported, in order, with the commit's message as the patch's
+description, and a `series` file for each tree:
+
+    netqmail-1.06/        changes to src/
+    checkpassword-0.90/   changes to checkpassword/
+
+Applied in order to the archives in `upstream/`, they give exactly the
+trees in this repository:
+
+    tar -xzf upstream/netqmail-1.06.tar.gz
+    cd netqmail-1.06
+    for p in $(cat ../dist/patches/netqmail-1.06/series); do
+      patch -p1 < ../dist/patches/netqmail-1.06/$p
+    done
+
+CI checks that on every change (`tools/check-patches`): the archives
+match `upstream/SHA256SUMS`, every patch applies, and the result is
+identical to `src/` and `checkpassword/`.  The release patches include
+the version bumps in `src/VERSION`; skip those if you apply patches
+to your own tree.
 
 
 License

@@ -1,0 +1,34 @@
+#!/bin/sh
+# Check that the patches tools/export-patches writes, applied in order
+# to the original archives in upstream/, give exactly the trees in this
+# repository.  CI runs it on every change.
+#
+#   sh tools/check-patches
+set -e
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+sh tools/export-patches "$tmp/patches" >/dev/null
+(cd upstream && sha256sum -c --quiet SHA256SUMS)
+
+fail=0
+for pair in src:netqmail-1.06 checkpassword:checkpassword-0.90; do
+  tree=${pair%%:*}; name=${pair#*:}
+  mkdir -p "$tmp/applied" "$tmp/repo"
+  tar -xzf "upstream/$name.tar.gz" -C "$tmp/applied"
+  n=0
+  while read -r p; do
+    if ! (cd "$tmp/applied/$name" && git apply -p1 --whitespace=nowarn "$tmp/patches/$name/$p"); then
+      echo "FAIL: $name: $p does not apply"; fail=1; break
+    fi
+    n=$((n + 1))
+  done < "$tmp/patches/$name/series"
+  git archive HEAD "$tree" | tar -x -C "$tmp/repo"
+  if diff -r "$tmp/applied/$name" "$tmp/repo/$tree" > "$tmp/diff"; then
+    echo "ok: $name + $n patches = $tree/"
+  else
+    echo "FAIL: $name + $n patches differs from $tree/:"; head -40 "$tmp/diff"; fail=1
+  fi
+  rm -rf "$tmp/applied" "$tmp/repo"
+done
+exit $fail
