@@ -18,7 +18,7 @@ hasnt() { if printf '%s\n' "$out" | grep -q -E "$2"; then echo "  WRONG: $1"; pr
 relay='RCPT TO:<someone@elsewhere.test>'
 
 out=$(printf 'EHLO client.test\r\nMAIL FROM:<a@client.test>\r\n%s\r\nQUIT\r\n' "$relay" | auth)
-has "EHLO offers AUTH LOGIN and PLAIN" '^250-AUTH .*LOGIN.*PLAIN'
+has "EHLO offers AUTH LOGIN and PLAIN, and nothing else" '^250-AUTH LOGIN PLAIN$'
 has "without AUTH, relaying is refused" "^553 sorry, that domain isn't in my list of allowed rcpthosts"
 
 out=$(printf 'EHLO client.test\r\nAUTH PLAIN %s\r\nMAIL FROM:<a@client.test>\r\n%s\r\nQUIT\r\n' "$(b64 "\0tester\0$good")" "$relay" | auth)
@@ -48,6 +48,10 @@ has "AUTH inside a mail transaction is refused" '^503 no auth during mail transa
 
 out=$(printf 'EHLO client.test\r\nAUTH NOSUCHMECH\r\nQUIT\r\n' | auth)
 has "an unknown mechanism is refused" '^504 '
+
+out=$(printf 'EHLO client.test\r\nAUTH CRAM-MD5\r\nQUIT\r\n' | auth)
+has "CRAM-MD5 is refused as unimplemented" '^504 auth type unimplemented'
+hasnt "CRAM-MD5 sends no challenge" '^334 '
 
 out=$(printf 'EHLO client.test\r\nAUTH LOGIN\r\n*\r\nQUIT\r\n' | auth)
 has "the client can cancel with *" '^501 auth exchange cancelled'
