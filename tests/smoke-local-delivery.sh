@@ -3,7 +3,7 @@
 # Maildir delivery, injects one message to a local user, and checks
 # that it arrives in the user's Maildir, owned by that user.
 #
-#   podman run --rm -v "$PWD/tests:/tests:ro,Z" qmail sh /tests/smoke-local-delivery.sh
+#   docker run --rm -v "$PWD/tests:/tests:ro,Z" qmail sh /tests/smoke-local-delivery.sh
 set -e
 Q=/var/qmail
 echo mail.example.test > $Q/control/me

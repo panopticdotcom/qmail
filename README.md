@@ -46,7 +46,7 @@ since 2007-11-30.
 Building
 --------
 
-    podman build -t qmail .        (or: docker build -t qmail .)
+    docker build -t qmail .        (or: podman build -t qmail .)
 
 The image contains qmail installed in `/var/qmail` and nothing
 site-specific: no control files, domains or aliases.  Supply those at
@@ -62,7 +62,7 @@ qmail compiles its users' numeric IDs into its binaries, so
 
 To test a built image:
 
-    podman run --rm -v "$PWD/tests:/tests:ro,Z" qmail \
+    docker run --rm -v "$PWD/tests:/tests:ro,Z" qmail \
         sh /tests/smoke-local-delivery.sh
 
 and, on the host, to test checkpassword (it adds a throwaway layer
@@ -70,15 +70,20 @@ with a test user):
 
     sh tests/checkpassword.sh qmail
 
+The scripts in `tests/` use Docker, or podman if there is no `docker`
+command (`tools/engine`); `CONTAINER_ENGINE=podman` or `=docker`
+chooses.  podman's Docker compatibility runs every `docker` command
+here unchanged.
+
 The unit tests in `tests/unit/` are C programs compiled against
 qmail's own built libraries.  They run in the image's build stage:
 
-    podman build --target build -t qmail-build .
-    podman run --rm -v "$PWD/tests:/tests:ro,Z" qmail-build \
+    docker build --target build -t qmail-build .
+    docker run --rm -v "$PWD/tests:/tests:ro,Z" qmail-build \
         sh /tests/unit/run.sh
 
 Tests that need several GB of memory are skipped unless you add
-`-e QMAIL_BIG_TESTS=1` to `podman run`.  CI skips them too, to spare
+`-e QMAIL_BIG_TESTS=1` to `docker run`.  CI skips them too, to spare
 the runners; run them on demand from the Actions tab (ci, Run
 workflow, tick "big tests") when a change touches the code they
 cover.
@@ -96,7 +101,7 @@ and from notqmail's 1.07-1.09:
 
 Each release is a git tag (for example `2.0.0`) and an image:
 
-    podman pull ghcr.io/panopticdotcom/qmail:2.0.0
+    docker pull ghcr.io/panopticdotcom/qmail:2.0.0
 
 The tag X.Y.Z never moves; X.Y points at the newest X.Y.z.  There is
 no `latest` tag.  Images are built and published by
@@ -144,8 +149,9 @@ Changes from netqmail 1.06
 
 ### CI and release workflows (.github/workflows)
 
-- What: `ci.yml` builds the image and runs the smoke test on every
-  pull request and push to main.  `release.yml` runs when a release
+- What: `ci.yml` builds the image and runs the tests on every pull
+  request and push to main, with Docker and again with podman.
+  `release.yml` runs when a release
   tag is pushed: it checks the tag against `src/VERSION`, builds and
   tests the image, pushes it to ghcr.io/panopticdotcom/qmail as X.Y.Z
   and X.Y, and adds a build-provenance attestation.  Actions are
@@ -157,8 +163,9 @@ Changes from netqmail 1.06
 - Tested: actionlint (with shellcheck) passes; `ci.yml` runs on the
   pull request that adds it.  The first 2.0.0 release run showed
   that the attestation step looks for the registry login only in
-  Docker's credential file, so `release.yml` keeps podman's login
-  there (#7).
+  Docker's credential file, so `release.yml` kept podman's login
+  there (#7); it now builds and pushes with Docker, whose login is
+  already there.
 
 ### CVE-2005-1513: integer overflows in stralloc_readyplus() and alloc()
 

@@ -17,18 +17,26 @@ permissions:
   contents: read
 
 jobs:
+  # The same job twice: with Docker (the "build" check) and with podman.
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [docker, podman]
+    name: ${{ matrix.engine == 'docker' && 'build' || 'podman' }}
     runs-on: ubuntu-24.04
+    env:
+      CONTAINER_ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Build
-        run: podman build -t qmail .
+        run: $CONTAINER_ENGINE build -t qmail .
 
       - name: Smoke test
-        run: podman run --rm -v "$PWD/tests:/tests:ro" qmail sh /tests/smoke-local-delivery.sh
+        run: $CONTAINER_ENGINE run --rm -v "$PWD/tests:/tests:ro" qmail sh /tests/smoke-local-delivery.sh
 
       - name: checkpassword test
         run: sh tests/checkpassword.sh qmail
@@ -40,5 +48,5 @@ jobs:
         env:
           QMAIL_BIG_TESTS: ${{ inputs.big_tests && '1' || '0' }}
         run: |
-          podman build --target build -t qmail-build .
-          podman run --rm -e QMAIL_BIG_TESTS -v "$PWD/tests:/tests:ro" qmail-build sh /tests/unit/run.sh
+          $CONTAINER_ENGINE build --target build -t qmail-build .
+          $CONTAINER_ENGINE run --rm -e QMAIL_BIG_TESTS -v "$PWD/tests:/tests:ro" qmail-build sh /tests/unit/run.sh

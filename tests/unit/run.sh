@@ -9,8 +9,8 @@
 #
 # Run in the image's build stage, which has the compiled sources:
 #
-#   podman build --target build -t qmail-build .
-#   podman run --rm -v "$PWD/tests:/tests:ro,Z" qmail-build sh /tests/unit/run.sh
+#   docker build --target build -t qmail-build .
+#   docker run --rm -v "$PWD/tests:/tests:ro,Z" qmail-build sh /tests/unit/run.sh
 cd /src || exit 1
 fail=0
 for t in /tests/unit/*.c; do

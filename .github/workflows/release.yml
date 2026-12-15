@@ -40,12 +40,12 @@ jobs:
 
       - name: Build
         run: |
-          podman build -t qmail \
+          docker build -t qmail \
             --label org.opencontainers.image.version="$VERSION" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" .
 
       - name: Smoke test
-        run: podman run --rm -v "$PWD/tests:/tests:ro" qmail sh /tests/smoke-local-delivery.sh
+        run: docker run --rm -v "$PWD/tests:/tests:ro" qmail sh /tests/smoke-local-delivery.sh
 
       - name: checkpassword test
         run: sh tests/checkpassword.sh qmail
@@ -53,22 +53,24 @@ jobs:
 
       - name: Unit tests
         run: |
-          podman build --target build -t qmail-build .
-          podman run --rm -v "$PWD/tests:/tests:ro" qmail-build sh /tests/unit/run.sh
+          docker build --target build -t qmail-build .
+          docker run --rm -v "$PWD/tests:/tests:ro" qmail-build sh /tests/unit/run.sh
 
       - name: Push
         id: push
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Keep the login in Docker's credential file, which podman can
-          # use too, so the attestation step below can push to ghcr.io.
-          mkdir -p "$HOME/.docker"
-          export REGISTRY_AUTH_FILE="$HOME/.docker/config.json"
-          echo "$GH_TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          podman push --digestfile digest qmail "$IMAGE:$VERSION"
-          podman push qmail "$IMAGE:${VERSION%.*}"
-          echo "digest=$(cat digest)" >> "$GITHUB_OUTPUT"
+          # docker login keeps the login in Docker's credential file,
+          # where the attestation step below also needs it.
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag qmail "$IMAGE:$VERSION"
+          docker tag qmail "$IMAGE:${VERSION%.*}"
+          docker push "$IMAGE:$VERSION" | tee push.log
+          digest=$(sed -n 's/.*digest: \(sha256:[0-9a-f]\{64\}\).*/\1/p' push.log | tail -n 1)
+          test -n "$digest"
+          docker push "$IMAGE:${VERSION%.*}"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
