@@ -2,6 +2,7 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261215 version: panoptic qmail 2.2.0
 20261215 bugfix: AUTH refuses unpadded base64 (b64decode read past its
          input) and LOGIN fields containing 0 bytes; fix operator
          precedence in the b64decode() calls
