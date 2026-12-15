@@ -2,6 +2,8 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261215 code: qmail-remote looks up a recipient domain's canonical name
+         with a CNAME query instead of ANY
 20261215 version: panoptic qmail 2.0.0
 20261215 build: the release workflow keeps its ghcr.io login where the
          attestation step can find it
