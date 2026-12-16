@@ -2,6 +2,9 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261216 bugfix: qmail-queue exits 55 (unable to read configuration), not
+         65, if control/taps can't be read; the tap code checks for
+         out of memory
 20261216 bugfix: qmail-queue ignores control/taps lines without a colon,
          instead of reading into the next line or past the end
 20261216 feature: qmail-queue copies mail to the addresses in control/taps

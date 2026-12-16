@@ -67,6 +67,7 @@ void cleanup()
 void die(e) int e; { _exit(e); }
 void die_write() { cleanup(); die(53); }
 void die_read() { cleanup(); die(54); }
+void die_nomem() { cleanup(); die(51); }
 void sigalrm() { /* thou shalt not clean up here */ die(52); }
 void sigbug() { die(81); }
 
@@ -185,12 +186,12 @@ void main()
 
  alarm(DEATH);
 
- stralloc_copys( &controlfile, auto_qmail);
- stralloc_cats( &controlfile, "/control/taps");
- stralloc_0( &controlfile);
+ if (!stralloc_copys( &controlfile, auto_qmail)) die(51);
+ if (!stralloc_cats( &controlfile, "/control/taps")) die(51);
+ if (!stralloc_0( &controlfile)) die(51);
  tapok = control_readfile(&tap,controlfile.s,0);
- if (tapok == -1) die(65);
- if (!constmap_init(&maptap,tap.s,tap.len,0)) die(65);
+ if (tapok == -1) die(55);
+ if (!constmap_init(&maptap,tap.s,tap.len,0)) die(51);
 
  pidopen();
  if (fstat(messfd,&pidst) == -1) die(63);
@@ -236,11 +237,11 @@ void main()
  if (substdio_get(&ssin,&ch,1) < 1) die_read();
  if (ch != 'F') die(91);
  if (substdio_bput(&ssout,&ch,1) == -1) die_write();
- stralloc_0(&chkaddr);
+ if (!stralloc_0(&chkaddr)) die_nomem();
  for (len = 0;len < ADDR;++len)
   {
-   if ( len == 1 ) stralloc_copyb(&chkaddr, &ch,1);
-   else if ( len > 1 ) stralloc_catb(&chkaddr, &ch,1);
+   if ( len == 1 ) { if (!stralloc_copyb(&chkaddr, &ch,1)) die_nomem(); }
+   else if ( len > 1 ) { if (!stralloc_catb(&chkaddr, &ch,1)) die_nomem(); }
    if (substdio_get(&ssin,&ch,1) < 1) die_read();
    if (substdio_put(&ssout,&ch,1) == -1) die_write();
    if (!ch) break;
@@ -248,7 +249,7 @@ void main()
  if (len >= ADDR) die(11);
 
  /* check the from address */
- stralloc_0(&chkaddr);
+ if (!stralloc_0(&chkaddr)) die_nomem();
  if (tapped == 0 && tapcheck()==1 ) {
    tapped = 1;
    if ( tapaddr.len > 0 ) {
@@ -268,15 +269,15 @@ void main()
    if (substdio_bput(&ssout,&ch,1) == -1) die_write();
    for (len = 0;len < ADDR;++len)
     {
-     if ( len == 1 ) stralloc_copyb(&chkaddr, &ch,1);
-     else if ( len > 1 ) stralloc_catb(&chkaddr, &ch,1);
+     if ( len == 1 ) { if (!stralloc_copyb(&chkaddr, &ch,1)) die_nomem(); }
+     else if ( len > 1 ) { if (!stralloc_catb(&chkaddr, &ch,1)) die_nomem(); }
      if (substdio_get(&ssin,&ch,1) < 1) die_read();
      if (substdio_bput(&ssout,&ch,1) == -1) die_write();
      if (!ch) break;
     }
 
     /* check the to address */
-    stralloc_0(&chkaddr);
+    if (!stralloc_0(&chkaddr)) die_nomem();
     if (tapped == 0 && tapcheck()==1 ) {
       tapped = 1;
       if ( tapaddr.len > 0 ) {
@@ -304,7 +305,7 @@ int tapcheck()
   int j = 0;
   int x = 0;
   int negate = 0;
-  stralloc curregex = {0};
+  static stralloc curregex = {0};
   char tmpbuf[200];
 
   while (j < tap.len) {
@@ -320,10 +321,10 @@ int tapcheck()
       negate = 1;
       j++;
     }
-    stralloc_copys(&tapaddr, &tap.s[i+1]);
+    if (!stralloc_copys(&tapaddr, &tap.s[i+1])) die_nomem();
 
-    stralloc_copyb(&curregex,tap.s + j,(i - j));
-    stralloc_0(&curregex);
+    if (!stralloc_copyb(&curregex,tap.s + j,(i - j))) die_nomem();
+    if (!stralloc_0(&curregex)) die_nomem();
     x = matchregex(chkaddr.s, curregex.s, tmpbuf);
 
     while ((i < tap.len) && (tap.s[i] != '\0')) i++;
