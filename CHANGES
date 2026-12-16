@@ -2,6 +2,7 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261216 version: panoptic qmail 2.3.0
 20261216 change: qmail-queue declares the tap functions it calls, calls
          matchregex() with the right arguments, and drops an unused map
 20261216 bugfix: qmail-queue exits 55 (unable to read configuration), not
