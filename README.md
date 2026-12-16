@@ -557,6 +557,44 @@ Changes from netqmail 1.06
   accepted both, and that a PLAIN response with an authorization id
   still works.
 
+### Mail taps: control/taps (qmail-tap 1.1)
+
+- What: qmail-queue reads `control/taps`.  Each line is a POSIX
+  extended regular expression, a colon, and an address:
+
+      ^bob@example\.com$:archive@example.com
+      !@example\.com$:outside@example.com
+
+  If the message's sender or any recipient matches a line's regex
+  (ignoring case), the line's address is added as an extra
+  recipient.  A leading `!` negates the regex.  Lines are tried in
+  order for each address, and a message is tapped at most once.
+- Why: panoptic.com uses it to send copies of mail for some
+  addresses to another mailbox.  It's done in qmail-queue, so it
+  covers every message queued, from SMTP, local injection or
+  forwarding alike.
+- Source: Inter7's qmail-tap patch, version 1.1 (2005-06-06), which
+  includes Evan Borgstrom's qregex.c.  The original is in
+  `upstream/qmail-tap.diff`, from the Internet Archive's copy of
+  inter7.com (sha256
+  73d276207680ec4730cacd5ddda979957150db6d947a57ac08d175c11fdff398;
+  see `upstream/README` for its license notes).  Applied to `src/`
+  unchanged except for two hunks: `error.h` already includes
+  `<errno.h>` in netqmail, so that hunk is dropped, and the
+  qmail-queue.8 hunk is placed after netqmail's QMAILQUEUE
+  paragraph.  This is the same code panoptic.com has run since 2011.
+- Behavior: without `control/taps`, qmail-queue behaves as before.
+  The extra recipient is added to the envelope only; the message
+  itself is unchanged, so its recipients can't see the copy.
+  Problems found reviewing the patch are fixed in the changes below.
+- Tested: `tests/tap.sh` queues messages with qmail-queue in a
+  container and reads back each queued envelope: no taps file leaves
+  recipients unchanged; a matching recipient or sender adds the tap
+  address; matching ignores case; a negated regex taps only when an
+  address doesn't match; a later line's match adds that line's
+  address; several matches add one copy only.  On the released 2.2.0
+  image, the six cases that expect a tap fail.
+
 Considered and not included
 ---------------------------
 

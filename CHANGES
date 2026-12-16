@@ -2,6 +2,8 @@ Changes in panoptic qmail, newest first, in qmail's own format.
 README.md explains each one in detail.  For qmail's and netqmail's
 own history, see src/CHANGES.
 
+20261216 feature: qmail-queue copies mail to the addresses in control/taps
+         (Inter7's qmail-tap 1.1)
 20261215 version: panoptic qmail 2.2.0
 20261215 doc: upstream/ also holds the any-to-cname patch that #8 applied
 20261215 build: tools/export-patches writes our changes as one patch per
