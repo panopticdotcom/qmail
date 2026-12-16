@@ -595,6 +595,27 @@ Changes from netqmail 1.06
   address; several matches add one copy only.  On the released 2.2.0
   image, the six cases that expect a tap fail.
 
+### Mail taps: lines without a colon
+
+- What: `tapcheck()` in qmail-queue skips a `control/taps` line that
+  has no colon, and checks the end of the buffer before reading each
+  byte instead of after.
+- Why: the patch looked for the colon without stopping at the end of
+  the line.  A line without one ran on into the next line: its regex
+  was used with the next line's address, and the next line itself
+  was skipped.  On the last line, the scan read one byte past the
+  end of the file's buffer, and the tap address was taken from
+  memory after it.  The file is written by the admin, so this can't
+  be triggered remotely, but a typo in it shouldn't send mail to the
+  wrong place.
+- Tested: `tests/tap.sh` gains three cases.  A line without a colon
+  followed by a valid line no longer borrows its address, and the
+  valid line still works; both failed before the fix (CI run
+  49746239488).  A line without a colon as the last line taps
+  nothing; it passed before the fix too, because the bytes after the
+  buffer happened to be zero, so the test can't show that
+  out-of-bounds read.
+
 Considered and not included
 ---------------------------
 

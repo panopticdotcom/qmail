@@ -309,7 +309,13 @@ int tapcheck()
 
   while (j < tap.len) {
     i = j;
-    while ((tap.s[i] != ':') && (i < tap.len)) i++;
+    while ((i < tap.len) && (tap.s[i] != ':') && (tap.s[i] != '\0')) i++;
+    if ((i >= tap.len) || (tap.s[i] != ':')) {
+      /* no colon on this line: skip it */
+      while ((i < tap.len) && (tap.s[i] != '\0')) i++;
+      j = i + 1;
+      continue;
+    }
     if (tap.s[j] == '!') {
       negate = 1;
       j++;
@@ -320,7 +326,7 @@ int tapcheck()
     stralloc_0(&curregex);
     x = matchregex(chkaddr.s, curregex.s, tmpbuf);
 
-    while ((tap.s[i] != '\0') && (i < tap.len)) i++;
+    while ((i < tap.len) && (tap.s[i] != '\0')) i++;
   
     if ((negate) && (x == 0)) {
       return 1;
