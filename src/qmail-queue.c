@@ -17,7 +17,8 @@
 #include "date822fmt.h"
 #include "fmtqfn.h"
 #include "stralloc.h"
-#include "constmap.h"
+#include "control.h"
+#include "qregex.h"
 
 #define DEATH 86400 /* 24 hours; _must_ be below q-s's OSSIFIED (36 hours) */
 #define ADDR 1003
@@ -27,9 +28,10 @@ struct substdio ssin;
 char outbuf[256];
 struct substdio ssout;
 
+int tapcheck();
+
 int tapok = 0;
 stralloc tap = {0};
-struct constmap maptap;
 stralloc chkaddr = {0};
 int tapped;
 stralloc tapaddr = {0};
@@ -191,7 +193,6 @@ void main()
  if (!stralloc_0( &controlfile)) die(51);
  tapok = control_readfile(&tap,controlfile.s,0);
  if (tapok == -1) die(55);
- if (!constmap_init(&maptap,tap.s,tap.len,0)) die(51);
 
  pidopen();
  if (fstat(messfd,&pidst) == -1) die(63);
@@ -306,7 +307,6 @@ int tapcheck()
   int x = 0;
   int negate = 0;
   static stralloc curregex = {0};
-  char tmpbuf[200];
 
   while (j < tap.len) {
     i = j;
@@ -325,7 +325,7 @@ int tapcheck()
 
     if (!stralloc_copyb(&curregex,tap.s + j,(i - j))) die_nomem();
     if (!stralloc_0(&curregex)) die_nomem();
-    x = matchregex(chkaddr.s, curregex.s, tmpbuf);
+    x = matchregex(chkaddr.s, curregex.s);
 
     while ((i < tap.len) && (tap.s[i] != '\0')) i++;
   
