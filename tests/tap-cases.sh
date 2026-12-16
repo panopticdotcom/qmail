@@ -74,5 +74,14 @@ taps '^bob@' '^carol@:archive@example.test'
 check "line without a colon: the next line still works" \
   "archive@example.test carol@example.test" alice@example.test carol@example.test
 
+# qmail-queue runs as qmailq, so a taps file it can't read stands in
+# for any read failure.  qmail reports 55 as "unable to read
+# configuration".
+taps '^bob@:archive@example.test'
+chmod 000 $Q/control/taps
+got=$(queue alice@example.test bob@example.test)
+if [ "$got" = "qmail-queue exit 55" ]; then echo "PASS: unreadable taps file: exit 55"
+else echo "FAIL: unreadable taps file: want [qmail-queue exit 55] got [$got]"; fail=1; fi
+
 rm -f $Q/control/taps
 exit $fail
