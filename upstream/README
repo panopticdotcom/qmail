@@ -120,3 +120,34 @@ any-to-cname.patch
   on one line of qmail's public-domain code (T_ANY to T_CNAME).
 - Applied: #8 (commit ec80cb3) made the same one-line change in
   src/dns.c, with a test; the patch file was added here in #30.
+
+
+qmail-tap.diff
+--------------
+
+- What: Inter7's qmail-tap patch, version 1.1 (2005-06-06).  It adds
+  control/taps to qmail-queue: each line is regex:address, and a
+  message whose sender or a recipient matches the regex gets the
+  address added as an extra recipient.  It includes qregex.c and
+  qregex.h by Evan Borgstrom (unixpimps.org, 2001).  Inter7's page
+  describing it is still up, but its download links are gone:
+  https://inter7.com/qmail-tap-archiving-system/
+- Fetched from: the Internet Archive's capture of the original,
+  http://inter7.com/qmailtap/qmail-tap.diff, on 2006-02-17:
+  https://web.archive.org/web/20060217020551/http://inter7.com/qmailtap/qmail-tap.diff
+- sha256: 73d276207680ec4730cacd5ddda979957150db6d947a57ac08d175c11fdff398
+  (10036 bytes)
+- Checked against: every Internet Archive capture of the original
+  from 2006-02-17 to 2011-09-26, same SHA-1 (base32
+  Z7FYAKVEIIP3YDAWXEVV5MZMI5K2OFP7); and the copy crom's qmail was
+  built from, byte-identical.  (The 2005-02-18 capture is an older
+  version.)
+- License: Inter7 states none for the patch.  qregex.c's header
+  says it "is released under a BSD style copyright.  See
+  http://www.unixpimps.org/software/qregex/copyright.html".  That
+  page was never archived (its only capture, 2004-10-23, is a 404);
+  the qregex project page, archived 2002-02-21, says only "Copyright
+  1999,2000,2001 Unixpimps.org":
+  https://web.archive.org/web/20020221211636/http://www.unixpimps.org:80/software/qregex/index.html
+- Imported: added here unmodified; applied to src/ in a later pull
+  request.
