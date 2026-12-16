@@ -616,6 +616,26 @@ Changes from netqmail 1.06
   buffer happened to be zero, so the test can't show that
   out-of-bounds read.
 
+### Mail taps: error handling
+
+- What: qmail-queue exits 55 if `control/taps` exists but can't be
+  read, and checks every memory allocation the tap code makes.
+- Why: the patch exited 65 on a read failure, which qmail reports as
+  "trouble creating files in queue"; 55 is qmail's code for "unable
+  to read configuration", which tells the admin where to look.  Its
+  stralloc calls ignored running out of memory, so a failed
+  allocation could leave an address incomplete or compare against
+  stale data.  Now they exit 51 ("out of memory"), removing any
+  partly written queue files first, as qmail-queue does for its
+  other errors.  The regex buffer in `tapcheck()` is reused instead
+  of leaking a new one for every address.
+- Tested: `tests/tap.sh` makes `control/taps` unreadable to qmailq
+  and expects exit 55.  It got 65 before the fix (CI run
+  49747047265).  The out-of-memory paths aren't tested: qmail's
+  allocator serves small requests from a static pool, so they can't
+  be made to fail reliably from outside.  They were checked by
+  reading the code.
+
 Considered and not included
 ---------------------------
 
