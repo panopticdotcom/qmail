@@ -62,5 +62,17 @@ taps '@example\.test$:archive@example.test'
 check "several matches: one copy only" \
   "archive@example.test bob@example.test carol@example.test" alice@example.test bob@example.test carol@example.test
 
+taps '^bob@'
+check "line without a colon (last line): ignored" \
+  "bob@example.test" alice@example.test bob@example.test
+
+taps '^bob@' '^nobody@:archive@example.test'
+check "line without a colon: doesn't take the next line's address" \
+  "bob@example.test" alice@example.test bob@example.test
+
+taps '^bob@' '^carol@:archive@example.test'
+check "line without a colon: the next line still works" \
+  "archive@example.test carol@example.test" alice@example.test carol@example.test
+
 rm -f $Q/control/taps
 exit $fail
