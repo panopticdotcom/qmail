@@ -636,6 +636,23 @@ Changes from netqmail 1.06
   be made to fail reliably from outside.  They were checked by
   reading the code.
 
+### Mail taps: declarations and an unused map
+
+- What: qmail-queue.c includes `control.h` and `qregex.h` and
+  declares `tapcheck()`, so the compiler checks those calls;
+  `matchregex()` is called with its two arguments instead of three;
+  the unused `maptap` constmap and its `constmap.o` link are removed;
+  and the Makefile lists the headers qmail-queue.o now depends on.
+- Why: the patch called `matchregex()` with an extra buffer argument
+  it doesn't take.  That only worked because, without a prototype in
+  scope, C doesn't check arguments.  `maptap` was built from the taps
+  file and never used.
+- Behavior: unchanged.  qmail-queue.c's compiler warnings go from 10
+  back to netqmail's 7; the three removed are the implicit
+  declarations of `control_readfile`, `tapcheck` and `matchregex`.
+- Tested: `tests/tap.sh` passes unchanged; there's no behavior to
+  show failing before.
+
 Considered and not included
 ---------------------------
 

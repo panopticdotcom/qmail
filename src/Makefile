@@ -1425,10 +1425,10 @@ qmail-qstat.8
 qmail-queue: \
 load qmail-queue.o triggerpull.o fmtqfn.o now.o date822fmt.o qregex.o \
 datetime.a seek.a case.a ndelay.a open.a sig.a getln.a stralloc.a alloc.a \
-substdio.a error.a control.o constmap.o str.a fs.a auto_qmail.o \
+substdio.a error.a control.o str.a fs.a auto_qmail.o \
 auto_split.o auto_uids.o 
 	./load qmail-queue triggerpull.o fmtqfn.o now.o \
-	date822fmt.o qregex.o control.o constmap.o datetime.a case.a seek.a \
+	date822fmt.o qregex.o control.o datetime.a case.a seek.a \
 	ndelay.a open.a sig.a getln.a stralloc.a alloc.a substdio.a error.a \
 	str.a fs.a auto_qmail.o auto_split.o auto_uids.o
 
@@ -1439,7 +1439,8 @@ qmail-queue.8
 qmail-queue.o: \
 compile qmail-queue.c readwrite.h sig.h exit.h open.h seek.h fmt.h \
 alloc.h substdio.h datetime.h now.h datetime.h triggerpull.h extra.h \
-auto_qmail.h auto_uids.h date822fmt.h fmtqfn.h
+auto_qmail.h auto_uids.h date822fmt.h fmtqfn.h stralloc.h gen_alloc.h \
+control.h qregex.h
 	./compile qmail-queue.c
 
 qmail-remote: \
