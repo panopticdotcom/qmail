@@ -58,6 +58,9 @@ jobs:
       - name: SMTP AUTH test
         run: sh tests/smtp-auth.sh qmail
 
+      - name: tap test
+        run: sh tests/tap.sh qmail
+
 
       - name: Unit tests
         run: |
